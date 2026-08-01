@@ -1,0 +1,20 @@
+{
+  "output": "database_raw\\assam_flood_training_enriched.csv",
+  "rows": 139491,
+  "districts": 33,
+  "date_range": [
+    "2015-01-01",
+    "2026-07-28"
+  ],
+  "added_features": [
+    "area_km2",
+    "mean_elevation_m",
+    "mean_slope_deg",
+    "river_density",
+    "river_length_km"
+  ],
+  "not_merged": {
+    "river_water_level": "Not merged: source covers only three districts and has implausible extreme readings requiring source validation.",
+    "prebuilt_labels": "Not merged: the prebuilt ML dataset treats unlabelled days as no-flood and is not safe as a verified target source."
+  }
+}

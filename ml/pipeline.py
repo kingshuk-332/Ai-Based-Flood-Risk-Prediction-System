@@ -23,6 +23,7 @@ MODEL_FEATURES = [
     "rainfall_30d_mm", "rainfall_3d_max_mm", "rainfall_7d_max_mm",
     "water_level_m", "water_level_change_1d_m", "water_level_change_3d_m",
     "water_level_above_warning_m", "water_level_above_danger_m",
+    "area_km2", "mean_elevation_m", "mean_slope_deg", "river_density", "river_length_km",
 ]
 
 
