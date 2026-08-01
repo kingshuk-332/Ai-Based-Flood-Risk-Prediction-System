@@ -8,6 +8,8 @@ A modern, production-ready disaster management dashboard that predicts flood ris
 ![Vite](https://img.shields.io/badge/Vite-5-646CFF?logo=vite&logoColor=white)
 ![TailwindCSS](https://img.shields.io/badge/TailwindCSS-3-38BDF8?logo=tailwindcss&logoColor=white)
 ![License](https://img.shields.io/badge/license-MIT-green)
+![FastAPI](https://img.shields.io/badge/FastAPI-backend-009688?logo=fastapi&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white)
 
 ---
 
@@ -46,8 +48,8 @@ A modern, production-ready disaster management dashboard that predicts flood ris
 
 ### Prerequisites
 
-- [Node.js](https://nodejs.org/) v18 or later
-- npm (bundled with Node.js)
+- [Node.js](https://nodejs.org/) v18 or later + npm (frontend)
+- [Python](https://www.python.org/) 3.10+ (backend + ML — only needed if not using dummy data)
 
 ### Installation
 
@@ -67,6 +69,8 @@ The app runs at **http://localhost:5173**.
 | Admin | `admin` | `admin123` | Everything, including Reports and Settings |
 | Regular User | `user` | `user123` | Dashboard, Flood Map, Predictions, Historical Data, Alerts |
 
+These work against the bundled dummy data out of the box. If `VITE_USE_BACKEND=true`, run `python -m backend.seed` first (see [SETUP.md](./SETUP.md)) to create the same accounts in the real database.
+
 You can also create a new account from the Sign In page — new accounts are always created as **Regular Users**; only an existing admin can grant admin access (there's no self-service admin signup).
 
 ### Other scripts
@@ -77,67 +81,63 @@ npm run preview   # preview the production build locally
 npm run lint      # run ESLint
 ```
 
-## 🔌 Connecting a Real Backend
+## 🧩 Full Stack (Frontend + Backend + ML)
 
-The app currently runs entirely on dummy data so the UI works out of the box. Every data call lives behind a single service layer, so swapping in a real backend doesn't touch any component code.
+This repo ships three parts: the React/Vite frontend (above), a FastAPI backend (`backend/`), and an ML training/serving scaffold (`ml/`). The frontend can run standalone on dummy data, or against the real backend.
 
-1. Copy the example environment file and point it at your API:
+**Toggle data source** in `.env`:
 
-   ```bash
-   cp .env.example .env
-   ```
+```env
+VITE_API_BASE_URL=http://127.0.0.1:8000/api
+VITE_USE_BACKEND=true      # false = use bundled dummy data (src/data/dummyData.js)
+VITE_USE_ML_API=true       # false = mock flood probability instead of calling /predict
+```
 
-   ```env
-   VITE_API_BASE_URL=http://localhost:8000/api
-   ```
+Full setup for backend + ML lives in **[SETUP.md](./SETUP.md)**. Backend-specific docs (endpoints, seeding, auth) are in **[backend/README.md](./backend/README.md)**. ML training/pipeline docs are in **[ml/README.md](./ml/README.md)**.
 
-2. Open `src/services/api.js` and set:
+Quick reference — backend endpoints consumed by the frontend:
 
-   ```js
-   const USE_DUMMY_DATA = false
-   ```
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/api/auth/login` | Verify credentials, return user + JWT |
+| POST | `/api/auth/register` | Create a regular-user account |
+| GET | `/api/districts` | All districts with current risk data |
+| GET | `/api/districts/:id` | Single district detail |
+| GET | `/api/overview` | Top-level stat counts |
+| GET | `/api/metrics/top` | Rainfall / river level / probability / weather cards |
+| GET | `/api/charts` | Trend data for dashboard charts |
+| GET | `/api/weather/live` | Current weather snapshot |
+| GET | `/api/alerts` | Active emergency alerts |
+| GET | `/api/shelters`, `/api/hospitals` | Nearby facilities |
+| GET | `/api/historical/events`, `/api/historical/rainfall` | Historical analysis data |
+| POST | `/api/predict` | ML flood risk prediction |
 
-3. Implement matching endpoints on your Flask/FastAPI backend, e.g.:
+`POST /api/predict` request body:
 
-   | Method | Endpoint | Purpose |
-   |---|---|---|
-   | POST | `/auth/login` | Verify credentials, return user + token |
-   | POST | `/auth/register` | Create a regular-user account |
-   | GET | `/districts` | List of all districts with current risk data |
-   | GET | `/districts/:id` | Single district detail |
-   | GET | `/overview` | Top-level stat counts |
-   | GET | `/metrics/top` | Rainfall / river level / probability / weather cards |
-   | GET | `/charts` | Trend data for dashboard charts |
-   | GET | `/weather/live` | Current weather snapshot |
-   | GET | `/alerts` | Active emergency alerts |
-   | GET | `/shelters`, `/hospitals` | Nearby facilities |
-   | GET | `/historical/events`, `/historical/rainfall` | Historical analysis data |
-   | POST | `/predict` | ML flood risk prediction |
+```json
+{
+  "district": "majuli",
+  "rainfall": 120,
+  "riverLevel": 6.5,
+  "humidity": 80,
+  "temperature": 28,
+  "soilMoisture": 65,
+  "forecastRainfall": 90
+}
+```
 
-   The `/predict` payload matches the Prediction Panel form:
+Response shape:
 
-   ```json
-   {
-     "district": "majuli",
-     "rainfall": 120,
-     "riverLevel": 6.5,
-     "humidity": 80,
-     "temperature": 28,
-     "soilMoisture": 65,
-     "forecastRainfall": 90
-   }
-   ```
+```json
+{
+  "floodProbability": 78,
+  "riskCategory": "high",
+  "confidence": 91,
+  "recommendation": "Prepare for possible evacuation..."
+}
+```
 
-   and expects a response shaped like:
-
-   ```json
-   {
-     "floodProbability": 78,
-     "riskCategory": "high",
-     "confidence": 91,
-     "recommendation": "Prepare for possible evacuation..."
-   }
-   ```
+> **Note:** until a trained model is present at `FLOOD_MODEL_PATH`, `/api/predict` returns a clearly labelled deterministic mock/fallback score — never presented as a verified forecast. See [ml/README.md](./ml/README.md) for training the experimental baseline model.
 
 ## 📁 Project Structure
 
