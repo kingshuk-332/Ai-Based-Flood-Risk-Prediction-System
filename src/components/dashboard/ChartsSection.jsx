@@ -1,6 +1,6 @@
 import {
   ResponsiveContainer, LineChart, Line, AreaChart, Area, BarChart, Bar,
-  XAxis, YAxis, CartesianGrid, Tooltip, Legend,
+  XAxis, YAxis, CartesianGrid, Tooltip,
 } from 'recharts'
 import GlassCard from '@/components/common/GlassCard.jsx'
 import { rainfallTrend, riverLevelTrend, floodProbabilityTrend, monthlyFloodHistory } from '@/data/dummyData.js'

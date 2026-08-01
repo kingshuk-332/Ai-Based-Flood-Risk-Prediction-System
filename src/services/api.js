@@ -23,8 +23,26 @@ export const apiClient = axios.create({
   timeout: 10000,
 })
 
+// ── Auth interceptor ──
+// Automatically attach the JWT token to every request if available.
+apiClient.interceptors.request.use((config) => {
+  const stored = localStorage.getItem('floodguard_auth')
+  if (stored) {
+    try {
+      const { token } = JSON.parse(stored)
+      if (token) {
+        config.headers.Authorization = `Bearer ${token}`
+      }
+    } catch {
+      // ignore malformed storage
+    }
+  }
+  return config
+})
+
 // Toggle this to false once the backend endpoints below are live.
-const USE_DUMMY_DATA = true
+// When the backend is running, set USE_DUMMY_DATA = false to hit real APIs.
+const USE_DUMMY_DATA = !(import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_USE_BACKEND === 'true')
 // Lets the prediction screen call FastAPI without requiring the rest of the
 // dashboard endpoints to be implemented yet.
 const USE_ML_API = import.meta.env.VITE_USE_ML_API === 'true'
@@ -33,6 +51,13 @@ const delay = (data, ms = 400) =>
   new Promise((resolve) => setTimeout(() => resolve(data), ms))
 
 export const api = {
+  // ── Auth ──
+  login: (credentials) =>
+    apiClient.post('/auth/login', credentials).then((r) => r.data),
+
+  register: (userData) =>
+    apiClient.post('/auth/register', userData).then((r) => r.data),
+
   getOverviewStats: () =>
     USE_DUMMY_DATA ? delay(overviewStats) : apiClient.get('/overview').then((r) => r.data),
 
@@ -79,7 +104,7 @@ export const api = {
 
   // Core ML prediction endpoint — POST payload matches the Prediction Panel form.
   predictFloodRisk: (payload) => {
-    if (USE_ML_API) {
+    if (USE_ML_API || !USE_DUMMY_DATA) {
       return apiClient.post('/predict', payload).then((r) => r.data)
     }
     if (USE_DUMMY_DATA) {
