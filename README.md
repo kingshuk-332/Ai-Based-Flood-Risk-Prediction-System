@@ -1,5 +1,3 @@
-# 🌊 FloodGuard Assam
-
 **AI-Based Flood Risk Prediction & Early Warning System for Assam**
 
 A modern, production-ready disaster management dashboard that predicts flood risk using rainfall analysis, river water level monitoring, and weather forecasting — built for government agencies, district authorities, and the public.
