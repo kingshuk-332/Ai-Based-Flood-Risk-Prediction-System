@@ -1,0 +1,69 @@
+{
+  "feature_columns": [
+    "month",
+    "rainfall_mm",
+    "rainfall_lag_1d",
+    "rainfall_lag_2d",
+    "rainfall_lag_3d",
+    "rainfall_lag_7d",
+    "rainfall_rolling_3d",
+    "rainfall_rolling_7d",
+    "rainfall_max_7d",
+    "dry_days_7d",
+    "consecutive_rainy_days",
+    "rainfall_percentile",
+    "Mean_Elevation_m",
+    "Mean_Slope_deg",
+    "River_Density",
+    "rainfall_change_1d",
+    "is_heavy_rain",
+    "sustained_heavy_rain",
+    "monsoon_phase",
+    "district_encoded"
+  ],
+  "target_column": "flood_event_today",
+  "scaled_columns": [
+    "rainfall_mm",
+    "rainfall_lag_1d",
+    "rainfall_lag_2d",
+    "rainfall_lag_3d",
+    "rainfall_lag_7d",
+    "rainfall_rolling_3d",
+    "rainfall_rolling_7d",
+    "rainfall_max_7d",
+    "rainfall_percentile",
+    "Mean_Elevation_m",
+    "Mean_Slope_deg",
+    "River_Density",
+    "rainfall_change_1d"
+  ],
+  "total_features": 20,
+  "train_rows_smote": 54950,
+  "train_rows_original": 42273,
+  "train_rows_weighted": 42273,
+  "val_rows": 12144,
+  "test_rows": 12144,
+  "split_strategy": "temporal (train:2015-2021, val:2022-2023, test:2024-2025)",
+  "smote_strategy": 0.35,
+  "scaler": "StandardScaler",
+  "class_weights": {
+    "sklearn_balanced": {
+      "0": 0.519273,
+      "1": 13.471319
+    },
+    "scale_pos_weight_xgboost": 25.9426
+  },
+  "ablation_result": {
+    "feature": "flood_vulnerability_idx",
+    "decision": "DROPPED",
+    "avg_improvement_pp": -0.6848,
+    "per_metric_delta_pp": {
+      "Recall": -1.6393,
+      "Precision": -0.7336,
+      "F1": -1.0136,
+      "ROC-AUC": 0.0947,
+      "PR-AUC": -0.1321
+    }
+  },
+  "encoding_note": "district_encoded uses LabelEncoding \u2014 appropriate for tree-based models (RF, XGBoost, LightGBM, CatBoost) only. For Logistic Regression or ANN/MLP, create a separate preprocessing path with One-Hot Encoding for district."
+}
