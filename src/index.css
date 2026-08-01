@@ -1,0 +1,90 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: 210 40% 98%;
+  --foreground: 222 47% 11%;
+  --border: 214 32% 91%;
+}
+
+.dark {
+  --background: 222 47% 8%;
+  --foreground: 210 40% 98%;
+  --border: 217 33% 20%;
+}
+
+* {
+  border-color: hsl(var(--border));
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  @apply bg-surface text-slate-800 font-sans antialiased;
+  background-image: radial-gradient(circle at 20% 0%, #eff6ff 0%, #f8fafc 45%);
+}
+
+.dark body {
+  @apply bg-slate-950 text-slate-100;
+  background-image: radial-gradient(circle at 20% 0%, #0f1b3d 0%, #0b1220 45%);
+}
+
+/* Glassmorphism card */
+.glass-card {
+  @apply relative rounded-2xl border border-white/40 bg-white/70 backdrop-blur-xl shadow-glass;
+}
+.dark .glass-card {
+  @apply border-white/10 bg-slate-900/60;
+}
+
+/* Gradient button */
+.btn-gradient {
+  @apply relative inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3 font-medium text-white shadow-soft transition-all duration-300;
+  background: linear-gradient(135deg, #2563EB 0%, #3B82F6 100%);
+}
+.btn-gradient:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 20px 40px rgba(37, 99, 235, 0.25);
+}
+
+.btn-outline {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl border-2 border-primary/20 bg-white/60 px-6 py-3 font-medium text-primary backdrop-blur-md transition-all duration-300 hover:border-primary hover:bg-white;
+}
+
+.hover-lift {
+  @apply transition-transform duration-300 ease-out;
+}
+.hover-lift:hover {
+  transform: translateY(-4px);
+}
+
+/* Skeleton shimmer */
+.skeleton {
+  @apply relative overflow-hidden bg-slate-200/70 rounded-xl;
+  background-image: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.6) 50%, rgba(255,255,255,0) 100%);
+  background-size: 1000px 100%;
+  animation: shimmer 2s infinite linear;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #93c5fd; border-radius: 8px; }
+
+/* Risk badge glow */
+.risk-glow-safe { box-shadow: 0 0 0 4px rgba(34,197,94,0.15); }
+.risk-glow-moderate { box-shadow: 0 0 0 4px rgba(250,204,21,0.18); }
+.risk-glow-high { box-shadow: 0 0 0 4px rgba(249,115,22,0.15); }
+.risk-glow-extreme { box-shadow: 0 0 0 4px rgba(239,68,68,0.18); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

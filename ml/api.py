@@ -4,12 +4,20 @@ import os
 from pathlib import Path
 import numpy as np
 import pandas as pd
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from ml.pipeline import load_model
 
 MODEL_PATH = Path(os.getenv("FLOOD_MODEL_PATH", "ml/artifacts/flood_model.joblib"))
 app = FastAPI(title="FloodGuard Assam ML API", version="0.1.0")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(","),
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["*"],
+)
 
 class PredictionInput(BaseModel):
     district: str
@@ -33,7 +41,10 @@ def mock_probability(item: PredictionInput) -> float:
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "modelStatus": "trained" if MODEL_PATH.exists() else "mock_untrained", "modelPath": str(MODEL_PATH)}
+    model_status = "mock_untrained"
+    if MODEL_PATH.exists():
+        model_status = load_model(MODEL_PATH).get("status", "trained")
+    return {"status": "ok", "modelStatus": model_status, "modelPath": str(MODEL_PATH)}
 
 @app.post("/predict")
 def predict(item: PredictionInput):
@@ -41,18 +52,19 @@ def predict(item: PredictionInput):
         artifact = load_model(MODEL_PATH)
         now = pd.Timestamp.now()
         values = {"district": item.district.lower().strip(), "rainfall_1d_mm": item.rainfall,
+                  "rainfall_mm": item.rainfall,
                   "rainfall_3d_mm": item.rainfall, "rainfall_7d_mm": item.rainfall,
                   "rainfall_14d_mm": item.rainfall, "rainfall_30d_mm": item.rainfall,
                   "rainfall_3d_max_mm": item.rainfall, "water_level_m": item.riverLevel,
                   "month": now.month, "day_of_year": now.dayofyear,
                   "monsoon_season_flag": int(now.month in [5, 6, 7, 8, 9, 10])}
-        # The live form lacks rolling river history and basin metadata; retain them as missing
-        # so the trained pipeline applies its fitted imputation rather than inventing readings.
+        # The live form lacks historical lags and basin metadata. Retain them as missing so
+        # the trained pipeline applies its fitted imputation rather than inventing readings.
         frame = pd.DataFrame([{feature: values.get(feature, np.nan) for feature in artifact["features"]}])
         probability = float(artifact["pipeline"].predict_proba(frame[artifact["features"]])[:, 1][0])
-        status = "trained"
+        status = artifact.get("status", "trained")
     else:
         probability, status = mock_probability(item), "mock_untrained"
     risk = category(probability)
     recommendations = {"safe": "Continue routine monitoring.", "moderate": "Monitor river and rainfall updates closely.", "high": "Prepare response resources and notify at-risk communities.", "extreme": "Activate emergency response and follow official evacuation guidance."}
-    return {"floodProbability": round(probability * 100, 1), "riskCategory": risk, "confidence": None if status != "trained" else 75, "recommendation": recommendations[risk], "modelStatus": status}
+    return {"floodProbability": round(probability * 100, 1), "riskCategory": risk, "confidence": 75 if status == "trained" else None, "recommendation": recommendations[risk], "modelStatus": status}

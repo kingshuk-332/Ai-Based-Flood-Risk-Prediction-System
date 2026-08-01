@@ -30,3 +30,10 @@ python -m ml.train_experimental_baseline
 ```
 
 This writes a model and metrics to `ml/artifacts/` marked `experimental_unverified_labels`. It is not an operational early-warning model.
+
+To expose that experimental artifact through the API during a demo, set the model path before starting Uvicorn:
+
+```powershell
+$env:FLOOD_MODEL_PATH = 'ml/artifacts/experimental_baseline.joblib'
+uvicorn ml.api:app --reload --port 8000
+```
