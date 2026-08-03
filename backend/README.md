@@ -28,7 +28,7 @@ python -m backend.seed
 This creates `backend/floodguard.db` seeded with:
 - **Admin**: `username: admin`, `password: admin123`
 - **User**: `username: user`, `password: user123`
-- **33 Districts** of Assam with geography, river, & population metadata
+- **18 Districts** of Assam with geography, river, & population metadata
 - **123 CWC Monitoring Stations** imported from `database_raw/weather.json`
 - **Time-series sensor readings** for rainfall and river water levels
 - **Emergency alerts**, **Shelters**, **Hospitals**, and **Historical Flood Events**
@@ -53,7 +53,7 @@ The API will be live at:
 | **Health** | GET | `/api/health` | Backend and ML model health check | Public |
 | **Auth** | POST | `/api/auth/login` | User login (returns JWT token) | Public |
 | **Auth** | POST | `/api/auth/register` | User signup (regular user role) | Public |
-| **Districts** | GET | `/api/districts` | List 33 districts with current risk & readings | Public |
+| **Districts** | GET | `/api/districts` | List 18 districts with current risk & readings | Public |
 | **Districts** | GET | `/api/districts/{id}` | Single district details, shelters, hospitals | Public |
 | **Dashboard** | GET | `/api/overview` | Monitored count, current alerts, high risk count | Public |
 | **Dashboard** | GET | `/api/metrics/top` | Rainfall, river level, probability, weather cards | Public |

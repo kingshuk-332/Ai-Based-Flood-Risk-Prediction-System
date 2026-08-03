@@ -1,8 +1,10 @@
+import { useEffect, useState } from 'react'
 import { CloudRain, Waves, TrendingUp, CloudLightning } from 'lucide-react'
 import { ResponsiveContainer, AreaChart, Area } from 'recharts'
 import GlassCard from '@/components/common/GlassCard.jsx'
 import RiskBadge from '@/components/common/RiskBadge.jsx'
-import { topMetrics } from '@/data/dummyData.js'
+import { topMetrics as fallbackMetrics } from '@/data/dummyData.js'
+import api from '@/services/api.js'
 
 const CARDS = [
   { key: 'currentRainfall', label: 'Current Rainfall', icon: CloudRain, color: '#2563EB' },
@@ -12,10 +14,36 @@ const CARDS = [
 ]
 
 export default function TopCards() {
+  const [metrics, setMetrics] = useState(fallbackMetrics)
+  const [isLive, setIsLive] = useState(false)
+
+  useEffect(() => {
+    let cancelled = false
+    api
+      .getTopMetrics()
+      .then((data) => {
+        if (!cancelled && data) {
+          setMetrics(data)
+          setIsLive(true)
+        }
+      })
+      .catch(() => {
+        // keep fallback metrics — a failed live fetch shouldn't blank the cards
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
   return (
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {!isLive && (
+        <p className="col-span-full -mb-2 text-xs text-amber-500">
+          Showing last known values — backend unreachable (run <code>uvicorn backend.main:app</code>)
+        </p>
+      )}
       {CARDS.map((card, i) => {
-        const metric = topMetrics[card.key]
+        const metric = metrics[card.key]
         return (
           <GlassCard key={card.key} delay={i * 0.08}>
             <div className="mb-3 flex items-start justify-between">

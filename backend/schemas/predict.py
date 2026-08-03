@@ -21,3 +21,4 @@ class PredictionResponse(BaseModel):
     confidence: Optional[float] = None
     recommendation: str
     modelStatus: str = "mock_untrained"
+    riskThresholds: Optional[dict] = None

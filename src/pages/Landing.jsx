@@ -5,8 +5,10 @@ import StatCard from '@/components/common/StatCard.jsx'
 import GlassCard from '@/components/common/GlassCard.jsx'
 import RiskBadge from '@/components/common/RiskBadge.jsx'
 import { overviewStats, districts } from '@/data/dummyData.js'
+import { useLanguage } from '@/context/LanguageContext.jsx'
 
 export default function Landing() {
+  const { t } = useLanguage()
   const spotlight = districts.filter((d) => d.risk === 'extreme').slice(0, 3)
 
   return (
@@ -77,8 +79,8 @@ export default function Landing() {
       <section className="container mt-20">
         <div className="mb-6 flex items-end justify-between">
           <div>
-            <h2 className="text-2xl font-bold text-slate-800 dark:text-white">Districts needing attention</h2>
-            <p className="text-sm text-slate-500">Highest flood probability right now</p>
+            <h2 className="text-2xl font-bold text-slate-800 dark:text-white">{t('districtsNeedingAttention')}</h2>
+            <p className="text-sm text-slate-500">{t('highestFloodProbability')}</p>
           </div>
           <Link to="/flood-map" className="text-sm font-medium text-primary hover:underline">View full map →</Link>
         </div>

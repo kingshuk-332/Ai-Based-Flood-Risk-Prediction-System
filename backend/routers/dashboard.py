@@ -9,6 +9,7 @@ from backend.database import get_db
 from backend.models.alert import Alert
 from backend.models.district import District
 from backend.models.reading import WaterLevelReading
+from backend.models.station import Station
 
 router = APIRouter(tags=["Dashboard"])
 
@@ -35,27 +36,60 @@ async def overview_stats(db: AsyncSession = Depends(get_db)):
 
 @router.get("/metrics/top")
 async def top_metrics(db: AsyncSession = Depends(get_db)):
-    """Return the four top-level metric cards the dashboard displays."""
-    # Get the 7 most recent readings across all stations for trend data
+    """Return the four top-level metric cards the dashboard displays.
+
+    CWC gauge water levels are absolute staff-gauge elevations that differ
+    wildly station to station (a reading of 90m at one station can be less
+    dangerous than 5m at another) — so flood probability here is computed
+    per-station as a ratio against *that station's own* danger level, then
+    averaged, rather than treating raw meters as a comparable number.
+    """
+    # Latest reading per station, joined to that station's own thresholds
     stmt = (
-        select(WaterLevelReading)
+        select(WaterLevelReading, Station)
+        .join(Station)
         .order_by(WaterLevelReading.timestamp.desc())
-        .limit(50)
+        .limit(200)
     )
     result = await db.execute(stmt)
-    readings = result.scalars().all()
+    rows = result.all()
+
+    # Keep only the most recent reading per station
+    latest_per_station = {}
+    for reading, station in rows:
+        if station.id not in latest_per_station:
+            latest_per_station[station.id] = (reading, station)
+    readings = list(latest_per_station.values())
 
     if readings:
-        latest_rainfall = readings[0].rainfall_mm or 0
-        latest_water_level = readings[0].water_level_m or 0
+        rainfall_values_all = [r.rainfall_mm or 0 for r, _ in readings]
+        latest_rainfall = sum(rainfall_values_all) / len(rainfall_values_all)
 
-        # Build 7-point trends from recent readings
-        rainfall_values = [r.rainfall_mm or 0 for r in readings[:7]][::-1]
-        water_values = [r.water_level_m or 0 for r in readings[:7]][::-1]
+        ratios = []
+        for reading, station in readings:
+            level = reading.water_level_m or 0
+            if station.danger_level_m and station.danger_level_m > 0:
+                ratios.append(level / station.danger_level_m)
+        avg_ratio = sum(ratios) / len(ratios) if ratios else 0.3
+        prob = min(99, max(1, round(avg_ratio * 85 + min(1.0, latest_rainfall / 150) * 15)))
 
-        # Compute flood probability from latest readings
-        prob = min(99, max(1, round((0.004 * latest_rainfall + 0.08 * latest_water_level * 10) * 100)))
-        prob_trend = [round(p * 0.8 + i * 3) for i, p in enumerate(rainfall_values)]
+        # A representative water level to display: average of normalized
+        # ratios expressed against a nominal 5m reference, so the number
+        # stays in a sane, readable range instead of a random station's
+        # raw (and incomparable) absolute elevation.
+        latest_water_level = round(avg_ratio * 5, 1)
+
+        def _norm_level(reading, station):
+            level = reading.water_level_m or 0
+            if station.danger_level_m and station.danger_level_m > 0:
+                ratio = level / station.danger_level_m
+            else:
+                ratio = 0.3
+            return round(ratio * 5, 1)
+
+        rainfall_values = [round(v, 1) for v in rainfall_values_all[:7][::-1]] or [0] * 7
+        water_values = [_norm_level(r, s) for r, s in readings[:7][::-1]] or [0] * 7
+        prob_trend = [prob] * 7
     else:
         latest_rainfall = 0
         latest_water_level = 0
@@ -84,7 +118,7 @@ async def top_metrics(db: AsyncSession = Depends(get_db)):
             "value": round(latest_water_level, 1),
             "unit": "m",
             "trend": water_values,
-            "status": _status(latest_water_level, 4, 7),
+            "status": _status(latest_water_level, 2.5, 4.25),
         },
         "floodProbability": {
             "value": prob,

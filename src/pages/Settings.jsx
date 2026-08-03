@@ -1,8 +1,11 @@
 import { useState } from 'react'
-import { Moon, Bell, Globe, SlidersHorizontal, UserCog, Save } from 'lucide-react'
+import { useOutletContext } from 'react-router-dom'
+import { Moon, Bell, Globe, UserCog, Save } from 'lucide-react'
 import Breadcrumbs from '@/components/common/Breadcrumbs.jsx'
 import GlassCard from '@/components/common/GlassCard.jsx'
 import { useToast } from '@/components/common/Toast.jsx'
+import { useAuth } from '@/context/AuthContext.jsx'
+import { useLanguage, LANGUAGES } from '@/context/LanguageContext.jsx'
 
 function Toggle({ checked, onChange }) {
   return (
@@ -21,11 +24,13 @@ function Toggle({ checked, onChange }) {
 
 export default function Settings() {
   const toast = useToast()
-  const [darkModePref, setDarkModePref] = useState(false)
-  const [notifs, setNotifs] = useState({ email: true, sms: true, push: false })
-  const [language, setLanguage] = useState('English')
-  const [threshold, setThreshold] = useState(65)
-  const [account, setAccount] = useState({ name: 'Admin User', email: 'admin@floodguard.assam.gov.in' })
+  const { user } = useAuth()
+  // darkMode/setDarkMode live in App.jsx and are handed down through the
+  // route's Outlet context so every page controls the same real theme state.
+  const { darkMode, setDarkMode } = useOutletContext()
+  const [notifs, setNotifs] = useState({ email: true, sms: true })
+  const { language, setLanguage, t } = useLanguage()
+  const [account, setAccount] = useState({ name: user?.username || 'User', email: user?.email || '' })
 
   const save = () => toast?.showToast('Settings saved', 'success')
 
@@ -33,26 +38,26 @@ export default function Settings() {
     <div className="container py-6">
       <Breadcrumbs items={[{ label: 'Settings' }]} />
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-slate-800 dark:text-white">Settings</h1>
-        <p className="text-sm text-slate-500">Manage your dashboard preferences and account.</p>
+        <h1 className="text-2xl font-bold text-slate-800 dark:text-white">{t('settings')}</h1>
+        <p className="text-sm text-slate-500">{t('manageDashboardPreferences')}</p>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <GlassCard>
           <div className="mb-4 flex items-center gap-2">
             <Moon className="h-4.5 w-4.5 text-primary" />
-            <h3 className="font-semibold text-slate-800 dark:text-white">Theme</h3>
+            <h3 className="font-semibold text-slate-800 dark:text-white">{t('theme')}</h3>
           </div>
           <div className="flex items-center justify-between">
-            <p className="text-sm text-slate-600 dark:text-slate-300">Prefer dark interface</p>
-            <Toggle checked={darkModePref} onChange={setDarkModePref} />
+            <p className="text-sm text-slate-600 dark:text-slate-300">{t('preferDarkInterface')}</p>
+            <Toggle checked={darkMode} onChange={setDarkMode} />
           </div>
         </GlassCard>
 
         <GlassCard delay={0.05}>
           <div className="mb-4 flex items-center gap-2">
             <Bell className="h-4.5 w-4.5 text-primary" />
-            <h3 className="font-semibold text-slate-800 dark:text-white">Notifications</h3>
+            <h3 className="font-semibold text-slate-800 dark:text-white">{t('notifications')}</h3>
           </div>
           <div className="space-y-3">
             {Object.entries(notifs).map(([k, v]) => (
@@ -67,40 +72,21 @@ export default function Settings() {
         <GlassCard delay={0.1}>
           <div className="mb-4 flex items-center gap-2">
             <Globe className="h-4.5 w-4.5 text-primary" />
-            <h3 className="font-semibold text-slate-800 dark:text-white">Language</h3>
+            <h3 className="font-semibold text-slate-800 dark:text-white">{t('language')}</h3>
           </div>
           <select
             value={language}
             onChange={(e) => setLanguage(e.target.value)}
             className="w-full rounded-xl border border-slate-200 bg-white/70 px-3.5 py-2.5 text-sm outline-none ring-primary/30 focus:ring-2 dark:border-slate-700 dark:bg-slate-900/60"
           >
-            {['English', 'Assamese', 'Hindi', 'Bengali'].map((l) => <option key={l}>{l}</option>)}
+            {LANGUAGES.map((l) => <option key={l}>{l}</option>)}
           </select>
-        </GlassCard>
-
-        <GlassCard delay={0.15}>
-          <div className="mb-4 flex items-center gap-2">
-            <SlidersHorizontal className="h-4.5 w-4.5 text-primary" />
-            <h3 className="font-semibold text-slate-800 dark:text-white">Prediction Threshold</h3>
-          </div>
-          <div className="mb-1 flex justify-between text-sm text-slate-600 dark:text-slate-300">
-            <span>Alert when probability exceeds</span>
-            <span className="font-semibold text-primary">{threshold}%</span>
-          </div>
-          <input
-            type="range"
-            min={0}
-            max={100}
-            value={threshold}
-            onChange={(e) => setThreshold(Number(e.target.value))}
-            className="w-full accent-primary"
-          />
         </GlassCard>
 
         <GlassCard delay={0.2} className="lg:col-span-2">
           <div className="mb-4 flex items-center gap-2">
             <UserCog className="h-4.5 w-4.5 text-primary" />
-            <h3 className="font-semibold text-slate-800 dark:text-white">Account Settings</h3>
+            <h3 className="font-semibold text-slate-800 dark:text-white">{t('account')}</h3>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
@@ -124,7 +110,7 @@ export default function Settings() {
       </div>
 
       <button onClick={save} className="btn-gradient mt-6">
-        <Save className="h-4 w-4" /> Save Settings
+        <Save className="h-4 w-4" /> {t('save')}
       </button>
     </div>
   )

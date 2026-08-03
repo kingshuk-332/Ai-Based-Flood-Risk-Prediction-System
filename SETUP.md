@@ -59,7 +59,7 @@ Defaults work for local dev. At minimum, change `SECRET_KEY` before deploying an
 python -m backend.seed
 ```
 
-Creates `backend/floodguard.db` with demo users, 33 districts, CWC stations, sensor readings, alerts, shelters, hospitals, and historical flood events.
+Creates `backend/floodguard.db` with demo users, 18 districts, CWC stations, sensor readings, alerts, shelters, hospitals, and historical flood events.
 
 ### 2.4 Run the backend
 

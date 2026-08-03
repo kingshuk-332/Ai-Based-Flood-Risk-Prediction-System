@@ -1,17 +1,41 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Breadcrumbs from '@/components/common/Breadcrumbs.jsx'
 import GlassCard from '@/components/common/GlassCard.jsx'
 import RiskBadge from '@/components/common/RiskBadge.jsx'
 import SearchBar from '@/components/common/SearchBar.jsx'
 import DropdownFilter from '@/components/common/DropdownFilter.jsx'
-import AssamMap from '@/components/dashboard/AssamMap.jsx'
-import { districts, RISK_LEVELS } from '@/data/dummyData.js'
+import LiveMap from '@/components/monitoring/LiveMap.jsx'
+import { districts as fallbackDistricts, RISK_LEVELS } from '@/data/dummyData.js'
+import { useLanguage } from '@/context/LanguageContext.jsx'
+import api from '@/services/api.js'
 
 export default function FloodMap() {
+  const { t } = useLanguage()
   const [query, setQuery] = useState('')
   const [riskFilter, setRiskFilter] = useState('')
   const [selected, setSelected] = useState(null)
+  const [districts, setDistricts] = useState(fallbackDistricts)
+  const [isLive, setIsLive] = useState(false)
+  const [error, setError] = useState(null)
+
+  useEffect(() => {
+    let cancelled = false
+    api
+      .getDistricts()
+      .then((data) => {
+        if (!cancelled && Array.isArray(data) && data.length) {
+          setDistricts(data)
+          setIsLive(true)
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setError('Backend unreachable — showing last known values. Is the FastAPI server running (uvicorn backend.main:app)?')
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   const filtered = districts.filter(
     (d) =>
@@ -24,8 +48,17 @@ export default function FloodMap() {
       <Breadcrumbs items={[{ label: 'Flood Map' }]} />
       <div className="mb-6 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div>
-          <h1 className="text-2xl font-bold text-slate-800 dark:text-white">Interactive Flood Risk Map</h1>
-          <p className="text-sm text-slate-500">Hover a district for a quick summary, click for full details.</p>
+          <h1 className="text-2xl font-bold text-slate-800 dark:text-white">{t('floodMapTitle')}</h1>
+          <p className="text-sm text-slate-500">{t('floodMapSubtitle')}</p>
+          <p className="mt-1 text-xs">
+            {error ? (
+              <span className="text-amber-500">{error}</span>
+            ) : isLive ? (
+              <span className="text-emerald-500">● Live — real CWC gauge readings via backend API</span>
+            ) : (
+              <span className="text-slate-400">Loading live data…</span>
+            )}
+          </p>
         </div>
         <div className="flex gap-2">
           <SearchBar value={query} onChange={setQuery} placeholder="Search district..." />
@@ -41,11 +74,11 @@ export default function FloodMap() {
       <div className="grid gap-4 xl:grid-cols-3">
         <GlassCard className="xl:col-span-2 p-0 overflow-hidden">
           <div className="p-5">
-            <AssamMap height={520} onSelect={setSelected} />
+            <LiveMap height="520px" districts={districts} onSelectDistrict={setSelected} />
           </div>
         </GlassCard>
 
-        <GlassCard delay={0.1} className="max-h-[560px] overflow-y-auto">
+        <GlassCard delay={0.1} className="max-h-[560px] overflow-y-auto" id="rivers">
           <h3 className="mb-3 font-semibold text-slate-800 dark:text-white">
             Districts ({filtered.length})
           </h3>
@@ -66,7 +99,7 @@ export default function FloodMap() {
               </Link>
             ))}
             {filtered.length === 0 && (
-              <p className="py-6 text-center text-sm text-slate-400">No districts match your filters.</p>
+              <p className="py-6 text-center text-sm text-slate-400">{t('noDistrictsMatchFilters')}</p>
             )}
           </div>
         </GlassCard>

@@ -26,7 +26,7 @@ class Settings(BaseSettings):
     CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
 
     # ML model
-    FLOOD_MODEL_PATH: str = str(PROJECT_ROOT / "ml" / "artifacts" / "flood_model.joblib")
+    FLOOD_MODEL_PATH: str = str(PROJECT_ROOT / "ml" / "artifacts" / "experimental_baseline.joblib")
 
     # Paths
     DATABASE_RAW_DIR: str = str(PROJECT_ROOT / "database_raw")

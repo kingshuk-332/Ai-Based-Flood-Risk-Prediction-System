@@ -14,37 +14,29 @@ from backend.schemas.district import DistrictDetailResponse, DistrictResponse
 router = APIRouter(tags=["Districts"])
 
 
-def _compute_risk(rainfall: float, water_level: float) -> tuple[str, float]:
-    """Derive risk category and flood probability from latest readings."""
-    score = 0.004 * rainfall + 0.08 * water_level * 10  # Simple heuristic
-    probability = min(99, max(1, round(score * 100)))
-    if probability >= 80:
-        risk = "extreme"
-    elif probability >= 55:
-        risk = "high"
-    elif probability >= 30:
-        risk = "moderate"
-    else:
-        risk = "safe"
-    return risk, probability
+from backend.risk import station_ratio, classify
 
 
 async def _enrich_district(district: District, db: AsyncSession) -> dict:
     """Add latest rainfall/water level readings and computed risk to a district."""
-    # Fetch latest reading across all stations in this district
+    # Fetch latest reading (with its station, for danger/warning thresholds)
     stmt = (
-        select(WaterLevelReading)
+        select(WaterLevelReading, Station)
         .join(Station)
         .where(Station.district_id == district.id)
         .order_by(WaterLevelReading.timestamp.desc())
         .limit(1)
     )
     result = await db.execute(stmt)
-    latest = result.scalar_one_or_none()
+    row = result.first()
+    latest, station = row if row else (None, None)
 
     rainfall = latest.rainfall_mm if latest and latest.rainfall_mm else 0.0
     water_level = latest.water_level_m if latest and latest.water_level_m else 0.0
-    risk, probability = _compute_risk(rainfall, water_level)
+    danger_level = station.danger_level_m if station else None
+    warning_level = station.warning_level_m if station else None
+    ratio = station_ratio(water_level, danger_level, warning_level)
+    risk, probability = classify(ratio, rainfall)
 
     return {
         "id": district.id,

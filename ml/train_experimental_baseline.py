@@ -6,7 +6,6 @@ artifacts from this script must never be presented as an operational flood warni
 from __future__ import annotations
 
 import json
-import zipfile
 from pathlib import Path
 
 import joblib
@@ -19,7 +18,7 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "database_raw" / "data improved.zip"
+SOURCE = ROOT / "dataset" / "assam_flood_ml_dataset.csv"
 ARTIFACT = ROOT / "ml" / "artifacts" / "experimental_baseline.joblib"
 METRICS = ROOT / "ml" / "artifacts" / "experimental_baseline_metrics.json"
 
@@ -33,9 +32,7 @@ FEATURES = [
 
 
 def load_data() -> pd.DataFrame:
-    with zipfile.ZipFile(SOURCE) as bundle:
-        with bundle.open("data/assam_flood_ml_dataset.csv") as stream:
-            data = pd.read_csv(stream)
+    data = pd.read_csv(SOURCE)
     data["date"] = pd.to_datetime(data["date"], errors="raise")
     data = data.sort_values(["district", "date"]).reset_index(drop=True)
     future = pd.concat(

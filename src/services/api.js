@@ -58,6 +58,21 @@ export const api = {
   register: (userData) =>
     apiClient.post('/auth/register', userData).then((r) => r.data),
 
+  forgotPassword: (email) =>
+    apiClient.post('/auth/forgot-password', { email }).then((r) => r.data),
+
+  resetPassword: (token, newPassword) =>
+    apiClient.post('/auth/reset-password', { token, new_password: newPassword }).then((r) => r.data),
+
+  // Admin — requires an admin JWT (auto-attached by the interceptor above)
+  listUsers: () => apiClient.get('/admin/users').then((r) => r.data),
+  removeUser: (userId) => apiClient.delete(`/admin/users/${userId}`).then((r) => r.data),
+  getSystemConfig: () => apiClient.get('/admin/config').then((r) => r.data),
+  updateSystemConfig: (alertThreshold) =>
+    apiClient.put('/admin/config', { alert_threshold: alertThreshold }).then((r) => r.data),
+  runIngestion: () => apiClient.post('/admin/ingest').then((r) => r.data),
+  getIngestionStatus: () => apiClient.get('/admin/ingest/status').then((r) => r.data),
+
   getOverviewStats: () =>
     USE_DUMMY_DATA ? delay(overviewStats) : apiClient.get('/overview').then((r) => r.data),
 

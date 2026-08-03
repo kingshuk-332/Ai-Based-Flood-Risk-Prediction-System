@@ -198,20 +198,30 @@ async def seed():
         else:
             print(f"[SKIP] {len(existing_readings)} readings already exist")
 
-        # -- Alerts --
-        existing_alerts = (await db.execute(select(Alert))).scalars().all()
-        if not existing_alerts:
-            now = datetime.now(timezone.utc)
-            for i, a in enumerate(ALERTS_SEED):
-                db.add(Alert(
-                    district_id=a["district_id"], level=a["level"],
-                    expected_level=a["expected_level"], action=a["action"],
-                    created_at=now - timedelta(hours=i * 2),
-                ))
-            await db.flush()
-            print(f"[OK] Seeded {len(ALERTS_SEED)} emergency alerts")
+        # -- Real CWC river-gauge readings (captured snapshot) --
+        # This is what actually powers live river levels / flood risk on the
+        # Flood Map and Dashboard — without it every reading is 0.
+        from backend.scrapers import cwc_scraper
+        existing_readings_check = (await db.execute(select(WaterLevelReading))).scalars().all()
+        if not existing_readings_check:
+            try:
+                cwc_result = await cwc_scraper.ingest_snapshot(db)
+                await db.flush()
+                print(f"[OK] Ingested real CWC snapshot: {cwc_result['stations']} stations, {cwc_result['readings']} readings")
+            except cwc_scraper.ScraperError as exc:
+                print(f"[WARN] Could not load CWC snapshot: {exc}")
         else:
-            print(f"[SKIP] {len(existing_alerts)} alerts already exist")
+            print(f"[SKIP] {len(existing_readings_check)} water level readings already exist")
+
+        # -- Alerts --
+        # NOTE: static ALERTS_SEED rows are intentionally NOT auto-seeded
+        # anymore — /api/alerts now computes live advisories from real
+        # district risk on every request (see backend/routers/alerts.py),
+        # and a stale seeded row saying "extreme" next to a live "safe"
+        # for the same district is more confusing than no seed data at all.
+        # Admins can still add manual alerts via POST /api/alerts.
+        existing_alerts = (await db.execute(select(Alert))).scalars().all()
+        print(f"[SKIP] Alerts are computed live now — {len(existing_alerts)} manual alerts on record")
 
         # -- Shelters --
         existing_shelters = (await db.execute(select(Shelter))).scalars().all()

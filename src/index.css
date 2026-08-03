@@ -88,3 +88,24 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* Live Monitoring custom map & card styles */
+.leaflet-container {
+  font-family: inherit;
+  z-index: 10;
+}
+
+.leaflet-popup-content-wrapper {
+  border-radius: 16px !important;
+  padding: 4px !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15) !important;
+}
+
+.monitoring-card {
+  @apply rounded-2xl border border-slate-100 bg-white/80 p-4 backdrop-blur-md shadow-soft transition-all duration-300 dark:border-slate-800 dark:bg-slate-900/80;
+}
+
+.pulse-marker {
+  animation: pulseRing 1.8s ease-out infinite;
+}
+

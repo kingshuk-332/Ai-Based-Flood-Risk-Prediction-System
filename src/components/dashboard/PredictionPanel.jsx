@@ -11,20 +11,25 @@ import { useToast } from '@/components/common/Toast.jsx'
 const initialForm = {
   district: districts[0].id,
   rainfall: 120,
-  riverLevel: 6.5,
+  riverLevel: 500, // m3/s discharge, not metres — see FIELDS comment above
   humidity: 80,
   temperature: 28,
   soilMoisture: 65,
   forecastRainfall: 90,
 }
 
+// usedByModel flips to true once ml/artifacts is retrained on the output of
+// ml/rebuild_preprocessed_with_extra_features.py (adds river_discharge_m3s,
+// humidity_pct, temperature_c, soil_moisture_pct as real training features —
+// see backend/routers/predict.py's optional_inputs block, which already
+// forwards these fields whenever the loaded artifact supports them).
 const FIELDS = [
-  { key: 'rainfall', label: 'Rainfall (mm)', min: 0, max: 400, step: 1 },
-  { key: 'riverLevel', label: 'River Water Level (m)', min: 0, max: 12, step: 0.1 },
-  { key: 'humidity', label: 'Humidity (%)', min: 0, max: 100, step: 1 },
-  { key: 'temperature', label: 'Temperature (°C)', min: 0, max: 45, step: 1 },
-  { key: 'soilMoisture', label: 'Soil Moisture (%)', min: 0, max: 100, step: 1 },
-  { key: 'forecastRainfall', label: 'Forecast Rainfall (mm)', min: 0, max: 400, step: 1 },
+  { key: 'rainfall', label: 'Rainfall (mm)', min: 0, max: 400, step: 1, usedByModel: true },
+  { key: 'riverLevel', label: 'River Discharge (m³/s)', min: 0, max: 5000, step: 10, usedByModel: true },
+  { key: 'humidity', label: 'Humidity (%)', min: 0, max: 100, step: 1, usedByModel: true },
+  { key: 'temperature', label: 'Temperature (°C)', min: 0, max: 45, step: 1, usedByModel: true },
+  { key: 'soilMoisture', label: 'Soil Moisture (%)', min: 0, max: 100, step: 1, usedByModel: true },
+  { key: 'forecastRainfall', label: 'Forecast Rainfall (mm)', min: 0, max: 400, step: 1, usedByModel: true },
 ]
 
 export default function PredictionPanel() {
@@ -45,7 +50,13 @@ export default function PredictionPanel() {
       setResult(res)
       toast?.showToast('Prediction generated successfully', 'success')
     } catch (err) {
-      const message = err.response?.data?.detail || 'Could not reach the prediction service. Start the FastAPI backend and try again.'
+      // FastAPI validation errors (422) return `detail` as an array of
+      // { msg } objects, not a string — rendering that directly in JSX
+      // throws "Objects are not valid as a React child". Normalize it.
+      const detail = err.response?.data?.detail
+      const message = Array.isArray(detail)
+        ? detail.map((d) => d?.msg || String(d)).join('; ')
+        : detail || 'Could not reach the prediction service. Start the FastAPI backend and try again.'
       setError(message)
       toast?.showToast(message, 'error')
     } finally {
@@ -77,9 +88,19 @@ export default function PredictionPanel() {
 
         <div className="grid gap-4 sm:grid-cols-2">
           {FIELDS.map((f) => (
-            <div key={f.key}>
+            <div key={f.key} className={f.usedByModel ? '' : 'opacity-50'}>
               <div className="mb-1 flex justify-between text-sm font-medium text-slate-600 dark:text-slate-300">
-                <span>{f.label}</span>
+                <span className="flex items-center gap-1.5">
+                  {f.label}
+                  {!f.usedByModel && (
+                    <span
+                      className="rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-normal text-slate-500 dark:bg-slate-700 dark:text-slate-400"
+                      title="The current model doesn't use this field — adjusting it won't change the prediction. Kept here so it's ready once a model that uses it is trained."
+                    >
+                      not used by model
+                    </span>
+                  )}
+                </span>
                 <span className="text-primary">{form[f.key]}</span>
               </div>
               <input
@@ -89,7 +110,8 @@ export default function PredictionPanel() {
                 step={f.step}
                 value={form[f.key]}
                 onChange={(e) => update(f.key, Number(e.target.value))}
-                className="w-full accent-primary"
+                disabled={!f.usedByModel}
+                className="w-full accent-primary disabled:cursor-not-allowed"
               />
             </div>
           ))}
@@ -138,7 +160,19 @@ export default function PredictionPanel() {
                 <p className="text-sm text-slate-500">Risk Category</p>
                 <RiskBadge level={result.riskCategory} />
               </div>
-              <ProgressBar value={result.floodProbability} level={result.riskCategory} label="Flood Probability" />
+              <ProgressBar
+                value={result.floodProbability}
+                level={result.riskCategory}
+                label="Flood Probability"
+                max={result.riskThresholds ? result.riskThresholds.extreme * 1.15 : 100}
+              />
+              {result.riskThresholds && (
+                <p className="-mt-2 text-[11px] text-slate-400">
+                  Floods are rare events, so well-calibrated probabilities stay low even at genuine risk — this model
+                  flags "extreme" once probability passes {result.riskThresholds.extreme}%, based on its own score
+                  distribution, not a fixed 50%+ cutoff.
+                </p>
+              )}
               {result.confidence !== null && result.confidence !== undefined && (
                 <ProgressBar value={result.confidence} level="safe" label="Confidence Score" />
               )}

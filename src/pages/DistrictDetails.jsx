@@ -6,9 +6,11 @@ import GlassCard from '@/components/common/GlassCard.jsx'
 import RiskBadge from '@/components/common/RiskBadge.jsx'
 import SearchBar from '@/components/common/SearchBar.jsx'
 import { districts, historicalFloodEvents, shelters, hospitals, floodProbabilityTrend } from '@/data/dummyData.js'
+import { useLanguage } from '@/context/LanguageContext.jsx'
 import { useState } from 'react'
 
 export default function DistrictDetails() {
+  const { t } = useLanguage()
   const { id } = useParams()
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
@@ -78,7 +80,7 @@ export default function DistrictDetails() {
             </LineChart>
           </ResponsiveContainer>
 
-          <h3 className="mb-3 mt-6 font-semibold text-slate-800 dark:text-white">Historical Flood Events</h3>
+          <h3 className="mb-3 mt-6 font-semibold text-slate-800 dark:text-white">{t('historicalFloodEvents')}</h3>
           {events.length > 0 ? (
             <div className="space-y-2">
               {events.map((e, i) => (
@@ -90,7 +92,7 @@ export default function DistrictDetails() {
               ))}
             </div>
           ) : (
-            <p className="text-sm text-slate-400">No major flood events recorded recently.</p>
+            <p className="text-sm text-slate-400">{t('noRecentFloodEvents')}</p>
           )}
         </GlassCard>
 
