@@ -1,220 +1,175 @@
+# FloodGuard Assam
+
 **AI-Based Flood Risk Prediction & Early Warning System for Assam**
 
-A modern, production-ready disaster management dashboard that predicts flood risk using rainfall analysis, river water level monitoring, and weather forecasting — built for government agencies, district authorities, and the public.
+FloodGuard Assam is a disaster-management platform that surfaces rainfall, river-gauge, and weather data for Assam's districts, and turns it into an interpretable flood-risk signal. It is built for district authorities, disaster-management agencies, and the public, and ships as three independent, composable parts: a React dashboard, a FastAPI backend, and an ML training/serving scaffold.
 
 ![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-5-646CFF?logo=vite&logoColor=white)
 ![TailwindCSS](https://img.shields.io/badge/TailwindCSS-3-38BDF8?logo=tailwindcss&logoColor=white)
-![License](https://img.shields.io/badge/license-MIT-green)
 ![FastAPI](https://img.shields.io/badge/FastAPI-backend-009688?logo=fastapi&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white)
+![License](https://img.shields.io/badge/license-MIT-green)
 
 ---
 
-## ✨ Features
+## Table of Contents
 
-- **Live Dashboard** — real-time rainfall, river water level, flood probability, and weather status cards with mini trend charts
-- **Interactive Flood Map** — all Assam districts plotted on a Leaflet map, color-coded Safe → Moderate → High → Extreme, with hover tooltips and click-through details
-- **AI Prediction Panel** — adjustable sliders (rainfall, river level, humidity, temperature, soil moisture, forecast rainfall) that return a flood probability, risk category, confidence score, and AI recommendation
-- **District Details** — population, elevation, river, historical flood events, nearby shelters and hospitals, risk trend graph
-- **Historical Analysis** — filterable charts for flood frequency, rainfall comparison, affected population, economic loss, and a flood timeline
-- **Authentication** — sign in, create an account, and log out, with two roles: **Admin** (full access, including Settings and Reports) and **Regular User** (monitoring/prediction access only). Sessions persist in `localStorage`.
-- **Live-feeling data** — rainfall, river levels, flood probability, and the map's district readings drift slightly every 15s, and new emergency alerts occasionally arrive with a toast notification, instead of the dashboard looking frozen on one static snapshot
-- **Emergency Alerts** — grouped by severity with share, PDF download, and notify actions
-- **Reports** — PDF/Excel export, print, and share actions
-- **Settings** — theme, notifications, language, prediction threshold, account
-- **Dark mode**, responsive layout (mobile/tablet/desktop), glassmorphism UI, and smooth Framer Motion animations throughout
+- [Overview](#overview)
+- [Features](#features)
+- [Tech Stack](#tech-stack)
+- [Project Structure](#project-structure)
+- [Quick Start](#quick-start)
+- [Full Stack Setup](#full-stack-setup)
+- [Demo Credentials](#demo-credentials)
+- [Data & Model Honesty Notice](#data--model-honesty-notice)
+- [Documentation](#documentation)
+- [Contributing](#contributing)
+- [License](#license)
+- [Team](#team)
 
-## 🛠️ Tech Stack
+---
+
+## Overview
+
+The system has three layers, each of which can run independently:
+
+| Layer | Path | Stack | Purpose |
+|---|---|---|---|
+| **Frontend** | `src/` | React 18 + Vite | Dashboard, map, prediction UI, alerts, reports |
+| **Backend** | `backend/` | FastAPI + SQLite | REST API, auth, persistence, ML integration |
+| **ML** | `ml/` | scikit-learn + FastAPI | Data prep, model training, standalone prediction API |
+
+The frontend can be run entirely on bundled dummy data with no backend at all — useful for UI work and demos — or pointed at the real FastAPI backend for persistent, real data.
+
+## Features
+
+- **Live Dashboard** — real-time rainfall, river water level, flood probability, and weather cards with trend charts
+- **Interactive Flood Map** — Assam districts color-coded Safe → Moderate → High → Extreme, with hover tooltips and drill-through details
+- **AI Prediction Panel** — adjustable inputs (rainfall, river level, humidity, temperature, soil moisture, forecast rainfall) returning a flood probability, risk category, confidence score, and recommendation
+- **District Details** — population, elevation, river, historical flood events, nearby shelters/hospitals, risk trend
+- **Historical Analysis** — flood frequency, rainfall comparison, affected population, economic loss, and timeline views
+- **Authentication & Roles** — Admin (full access) and Regular User (monitoring/prediction access), JWT-backed when running against the real backend
+- **Emergency Alerts** — severity-grouped alerts with share, PDF export, and notify actions
+- **Reports** — PDF/Excel export, print, and share
+- **Dark mode**, responsive layout, and a consistent glassmorphism design language
+
+## Tech Stack
 
 | Layer | Technology |
 |---|---|
-| Framework | React 18 + Vite |
-| Styling | Tailwind CSS, `tailwindcss-animate` |
+| Frontend framework | React 18 + Vite |
+| Styling | Tailwind CSS |
 | Routing | React Router v6 |
 | Maps | React Leaflet |
-| Charts | Recharts |
+| Charts | Recharts / ApexCharts |
 | Animation | Framer Motion |
-| Icons | Lucide React |
-| HTTP client | Axios |
+| Backend | FastAPI, SQLAlchemy (async), SQLite |
+| Auth | JWT |
+| ML | scikit-learn, pandas, joblib |
 
-## 📸 Screenshots
+## Project Structure
 
-> Add screenshots or a screen recording of the Landing, Dashboard, Flood Map, and Prediction pages here after your first `npm run dev`.
+```
+flood-guard-assam/
+├── src/                    # React frontend
+│   ├── components/         # dashboard, monitoring, layout, common, auth
+│   ├── context/            # Auth + Language context providers
+│   ├── data/                # bundled dummy data, static geo/reference data
+│   ├── hooks/                # data-fetching and utility hooks
+│   ├── pages/                # one file per route
+│   └── services/            # API clients
+├── backend/                 # FastAPI service
+│   ├── models/                # SQLAlchemy models
+│   ├── routers/                # API route modules
+│   ├── schemas/                # Pydantic request/response schemas
+│   └── scrapers/                # CWC / ASDMA data ingestion
+├── ml/                       # Training pipeline + model-serving API
+│   ├── artifacts/                 # trained models and metrics
+│   └── preprocessed*/              # prepared train/val/test splits
+├── dataset/                   # raw and preprocessed source data
+└── docs/                       # extended documentation (this folder's sibling)
+```
 
-## 🚀 Getting Started
+## Quick Start
 
-### Prerequisites
+Frontend-only, no Python required — runs on bundled dummy data.
 
-- [Node.js](https://nodejs.org/) v18 or later + npm (frontend)
-- [Python](https://www.python.org/) 3.10+ (backend + ML — only needed if not using dummy data)
-
-### Installation
+**Prerequisites:** [Node.js](https://nodejs.org/) v18+ and npm.
 
 ```bash
 git clone https://github.com/<your-username>/flood-guard-assam.git
 cd flood-guard-assam
 npm install
+cp .env.example .env      # ensure VITE_USE_BACKEND=false
 npm run dev
 ```
 
 The app runs at **http://localhost:5173**.
 
-### Demo login credentials
+```bash
+npm run build     # production build → dist/
+npm run preview   # preview the production build locally
+npm run lint       # run ESLint
+```
+
+## Full Stack Setup
+
+For real data, persistence, authentication, and the ML prediction pipeline, see **[docs/SETUP.md](./docs/SETUP.md)**. In short:
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -r backend/requirements.txt
+cp .env.example .env
+python -m backend.seed
+uvicorn backend.main:app --reload --port 8000
+```
+
+Then set `VITE_USE_BACKEND=true` in `.env` and run `npm run dev` in a second terminal.
+
+- API base: `http://127.0.0.1:8000/api`
+- Interactive docs: `http://127.0.0.1:8000/docs`
+- Full endpoint reference: **[docs/API.md](./docs/API.md)**
+
+## Demo Credentials
 
 | Role | Username | Password | Access |
 |---|---|---|---|
 | Admin | `admin` | `admin123` | Everything, including Reports and Settings |
 | Regular User | `user` | `user123` | Dashboard, Flood Map, Predictions, Historical Data, Alerts |
 
-These work against the bundled dummy data out of the box. If `VITE_USE_BACKEND=true`, run `python -m backend.seed` first (see [SETUP.md](./SETUP.md)) to create the same accounts in the real database.
+These work out of the box against bundled dummy data. Against the real backend, run `python -m backend.seed` first to create the same accounts in the database. New sign-ups are always created as Regular Users; only an existing admin can grant admin access.
 
-You can also create a new account from the Sign In page — new accounts are always created as **Regular Users**; only an existing admin can grant admin access (there's no self-service admin signup).
+## Data & Model Honesty Notice
 
-### Other scripts
+This project is transparent about the maturity of its data and models:
 
-```bash
-npm run build     # production build → dist/
-npm run preview   # preview the production build locally
-npm run lint      # run ESLint
-```
+- Until a trained model is present at `FLOOD_MODEL_PATH`, `POST /api/predict` returns a clearly labelled deterministic fallback score — never presented as a verified forecast.
+- The bundled experimental Random Forest baseline (`ml/train_experimental_baseline.py`) is trained on labels that still require ASDMA coverage verification and is a demonstration artifact, not an operational model.
+- River-gauge data ingested via `backend/scrapers/cwc_scraper.py` is a **point-in-time snapshot**, not a continuously live feed — India's CWC flood portal has no public API. Only 18 of Assam's ~35 districts have a station that maps cleanly; the rest use a rainfall-only heuristic.
 
-## 🧩 Full Stack (Frontend + Backend + ML)
+See **[docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)** and **[ml/README.md](./ml/README.md)** for details and the path to making these components production-grade.
 
-This repo ships three parts: the React/Vite frontend (above), a FastAPI backend (`backend/`), and an ML training/serving scaffold (`ml/`). The frontend can run standalone on dummy data, or against the real backend.
+## Documentation
 
-**Toggle data source** in `.env`:
-
-```env
-VITE_API_BASE_URL=http://127.0.0.1:8000/api
-VITE_USE_BACKEND=true      # false = use bundled dummy data (src/data/dummyData.js)
-VITE_USE_ML_API=true       # false = mock flood probability instead of calling /predict
-```
-
-Full setup for backend + ML lives in **[SETUP.md](./SETUP.md)**. Backend-specific docs (endpoints, seeding, auth) are in **[backend/README.md](./backend/README.md)**. ML training/pipeline docs are in **[ml/README.md](./ml/README.md)**.
-
-Quick reference — backend endpoints consumed by the frontend:
-
-| Method | Endpoint | Purpose |
-|---|---|---|
-| POST | `/api/auth/login` | Verify credentials, return user + JWT |
-| POST | `/api/auth/register` | Create a regular-user account |
-| GET | `/api/districts` | All districts with current risk data |
-| GET | `/api/districts/:id` | Single district detail |
-| GET | `/api/overview` | Top-level stat counts |
-| GET | `/api/metrics/top` | Rainfall / river level / probability / weather cards |
-| GET | `/api/charts` | Trend data for dashboard charts |
-| GET | `/api/weather/live` | Current weather snapshot |
-| GET | `/api/alerts` | Active emergency alerts |
-| GET | `/api/shelters`, `/api/hospitals` | Nearby facilities |
-| GET | `/api/historical/events`, `/api/historical/rainfall` | Historical analysis data |
-| POST | `/api/predict` | ML flood risk prediction |
-
-`POST /api/predict` request body:
-
-```json
-{
-  "district": "majuli",
-  "rainfall": 120,
-  "riverLevel": 6.5,
-  "humidity": 80,
-  "temperature": 28,
-  "soilMoisture": 65,
-  "forecastRainfall": 90
-}
-```
-
-Response shape:
-
-```json
-{
-  "floodProbability": 78,
-  "riskCategory": "high",
-  "confidence": 91,
-  "recommendation": "Prepare for possible evacuation..."
-}
-```
-
-> **Note:** until a trained model is present at `FLOOD_MODEL_PATH`, `/api/predict` returns a clearly labelled deterministic mock/fallback score — never presented as a verified forecast. See [ml/README.md](./ml/README.md) for training the experimental baseline model.
-
-## 📁 Project Structure
-
-```
-flood-guard-assam/
-├── public/
-│   └── favicon.svg
-├── src/
-│   ├── components/
-│   │   ├── auth/         # ProtectedRoute, AdminRoute — route guards
-│   │   ├── common/       # GlassCard, StatCard, RiskBadge, Modal, Toast, Pagination, ...
-│   │   ├── dashboard/    # TopCards, AssamMap, ChartsSection, WeatherSection, PredictionPanel
-│   │   └── layout/       # Navbar, Sidebar, Footer, AppLayout
-│   ├── context/
-│   │   ├── AuthContext.jsx      # login / register / logout, session persistence
-│   │   └── LiveDataContext.jsx  # periodic simulated sensor + alert updates
-│   ├── data/
-│   │   ├── dummyData.js  # Single source of truth for placeholder data
-│   │   └── users.js      # Seed admin + regular user accounts
-│   ├── hooks/
-│   │   └── useCountUp.js # Animated counter hook
-│   ├── pages/            # One file per route (incl. Login.jsx, Signup.jsx)
-│   ├── services/
-│   │   └── api.js        # Axios client + dummy/live data switch
-│   ├── App.jsx            # Route definitions
-│   ├── main.jsx           # App entry point
-│   └── index.css
-├── index.html
-├── tailwind.config.js
-├── vite.config.js
-└── package.json
-```
-
-## 🗺️ Pages / Routes
-
-| Route | Page |
+| Document | Contents |
 |---|---|
-| `/` | Landing |
-| `/login` | Sign in |
-| `/signup` | Create account |
-| `/dashboard` | Dashboard |
-| `/flood-map` | Flood Map |
-| `/predictions` | AI Prediction |
-| `/district/:id` | District Details |
-| `/historical-data` | Historical Analysis |
-| `/alerts` | Emergency Alerts |
-| `/reports` | Reports |
-| `/settings` | Settings |
-| `/about` | About |
-| `/contact` | Contact |
+| [docs/SETUP.md](./docs/SETUP.md) | Full local setup: frontend, backend, ML, environment variables, troubleshooting |
+| [docs/API.md](./docs/API.md) | Complete REST API reference |
+| [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) | System design, data flow, and known limitations |
+| [backend/README.md](./backend/README.md) | Backend-specific quick start and seed data details |
+| [ml/README.md](./ml/README.md) | Dataset requirements, training pipeline, CLI |
+| [CONTRIBUTING.md](./CONTRIBUTING.md) | How to propose changes and submit PRs |
+| [CHANGELOG.md](./CHANGELOG.md) | Version history |
 
-## 🎨 Design Tokens
+## Contributing
 
-| Token | Value |
-|---|---|
-| Primary Blue | `#2563EB` |
-| Secondary Blue | `#3B82F6` |
-| Light Blue | `#DBEAFE` |
-| Safe | `#22C55E` |
-| Moderate | `#FACC15` |
-| High | `#F97316` |
-| Extreme | `#EF4444` |
-| Background | `#F8FAFC` |
-| Font | Poppins |
-| Corner radius | 16px |
+Contributions are welcome — see **[CONTRIBUTING.md](./CONTRIBUTING.md)** for guidelines, coding conventions, and the PR process.
 
-## 🤝 Contributing
+## License
 
-Contributions are welcome. Please open an issue to discuss significant changes before submitting a pull request.
+Released under the **MIT License** — see [LICENSE](./LICENSE). Free to use for academic, research, and government disaster-management purposes.
 
-1. Fork the repo
-2. Create a feature branch (`git checkout -b feature/my-feature`)
-3. Commit your changes
-4. Push and open a PR
-
-## 📄 License
-
-MIT — free to use for academic, research, and government disaster-management purposes.
-
-## 👥 Team
+## Team
 
 Developed by **Team FloodGuard** as an AI-based flood risk prediction and early warning system for Assam.
