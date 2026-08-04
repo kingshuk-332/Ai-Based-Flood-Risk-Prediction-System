@@ -1,9 +1,0 @@
-node_modules/
-dist/
-.env
-.vscode/
-.DS_Store
-ml/artifacts/
-.venv/
-__pycache__/
-.pytest_cache/
