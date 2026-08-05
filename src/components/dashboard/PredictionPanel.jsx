@@ -101,7 +101,23 @@ export default function PredictionPanel() {
                     </span>
                   )}
                 </span>
-                <span className="text-primary">{form[f.key]}</span>
+                <input
+                  type="number"
+                  min={f.min}
+                  max={f.max}
+                  step={f.step}
+                  value={form[f.key]}
+                  onChange={(e) => {
+                    const raw = e.target.value
+                    if (raw === '' || raw === '-') return
+                    const num = Number(raw)
+                    if (!isNaN(num)) {
+                      update(f.key, Math.min(f.max, Math.max(f.min, num)))
+                    }
+                  }}
+                  disabled={!f.usedByModel}
+                  className="w-16 rounded-lg border border-slate-200 bg-white/70 px-2 py-0.5 text-right text-sm font-semibold text-primary outline-none ring-primary/30 focus:ring-2 dark:border-slate-700 dark:bg-slate-900/60 disabled:cursor-not-allowed [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                />
               </div>
               <input
                 type="range"
