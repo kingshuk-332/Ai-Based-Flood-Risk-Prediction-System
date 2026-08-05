@@ -93,15 +93,20 @@ flood-guard-assam/
 
 ## Quick Start
 
-Frontend-only, no Python required — runs on bundled dummy data.
+### ⚡ 1-Click Launch (Windows)
+Double-click **[`run.bat`](./run.bat)** in the project root.
+It will automatically detect Python and Node.exe on your machine, launch the FastAPI backend (Port 8000) and React frontend (Port 5173), and open your browser to **http://localhost:5173**.
 
-**Prerequisites:** [Node.js](https://nodejs.org/) v18+ and npm.
+---
 
+### 💻 Manual Command Setup
+
+**Frontend only (no Python required — bundled dummy data):**
 ```bash
-git clone https://github.com/<your-username>/flood-guard-assam.git
+git clone https://github.com/Software-destroyer/flood-guard-assam.git
 cd flood-guard-assam
 npm install
-cp .env.example .env      # ensure VITE_USE_BACKEND=false
+cp .env.example .env
 npm run dev
 ```
 
@@ -110,15 +115,16 @@ The app runs at **http://localhost:5173**.
 ```bash
 npm run build     # production build → dist/
 npm run preview   # preview the production build locally
-npm run lint       # run ESLint
+npm run lint      # run ESLint
 ```
 
 ## Full Stack Setup
 
-For real data, persistence, authentication, and the ML prediction pipeline, see **[docs/SETUP.md](./docs/SETUP.md)**. In short:
+For real data, persistence, authentication, and the ML prediction pipeline, see **[SETUP.md](./SETUP.md)**. In short:
 
 ```bash
-python -m venv .venv && source .venv/bin/activate
+python -m venv .venv
+.venv\Scripts\activate          # Windows (or source .venv/bin/activate on Linux/Mac)
 pip install -r backend/requirements.txt
 cp .env.example .env
 python -m backend.seed
@@ -129,7 +135,7 @@ Then set `VITE_USE_BACKEND=true` in `.env` and run `npm run dev` in a second ter
 
 - API base: `http://127.0.0.1:8000/api`
 - Interactive docs: `http://127.0.0.1:8000/docs`
-- Full endpoint reference: **[docs/API.md](./docs/API.md)**
+- Full endpoint reference: **[backend/README.md](./backend/README.md)**
 
 ## Demo Credentials
 
@@ -154,10 +160,9 @@ See **[docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)** and **[ml/README.md](./ml
 
 | Document | Contents |
 |---|---|
-| [docs/SETUP.md](./docs/SETUP.md) | Full local setup: frontend, backend, ML, environment variables, troubleshooting |
-| [docs/API.md](./docs/API.md) | Complete REST API reference |
-| [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) | System design, data flow, and known limitations |
-| [backend/README.md](./backend/README.md) | Backend-specific quick start and seed data details |
+| [SETUP.md](./SETUP.md) | Full local setup: frontend, backend, ML, environment variables, troubleshooting |
+| [START_HERE.md](./START_HERE.md) | Getting started guide for new developers |
+| [backend/README.md](./backend/README.md) | Backend-specific quick start and API endpoint details |
 | [ml/README.md](./ml/README.md) | Dataset requirements, training pipeline, CLI |
 | [CONTRIBUTING.md](./CONTRIBUTING.md) | How to propose changes and submit PRs |
 | [CHANGELOG.md](./CHANGELOG.md) | Version history |

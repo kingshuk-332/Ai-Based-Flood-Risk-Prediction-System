@@ -106,47 +106,73 @@ def _build_feature_row(item: PredictionRequest, artifact: dict) -> pd.DataFrame:
     district_encoded = name_to_code.get(district_key, -1)  # -1: unseen district
 
     rainfall = item.rainfall
-    # Previously: rainfall_lag_1d = max(rainfall - (forecastRainfall - rainfall) / 2, 0)
-    # — this "backed out" a fake yesterday's-rainfall value from tomorrow's
-    # forecast, which is physically meaningless and non-monotonic: a LOWER
-    # forecast could produce a LOWER computed rainfall_lag_1d, which in turn
-    # increased rainfall_change_1d and pushed predicted risk UP even though
-    # less rain was forecast. Confirmed in testing: dropping forecast from
-    # 90mm to 18mm (same rainfall, same everything else) raised probability
-    # from 2.1% to 8.6%. Fixed by treating the lag/rolling window the same
-    # way every other feature (river discharge, humidity, etc.) already is —
-    # a single live reading has no real history, so just use it directly,
-    # rather than inventing one via arithmetic on an unrelated forecast value.
+    forecast = item.forecastRainfall if item.forecastRainfall is not None else rainfall
     rainfall_lag_1d = rainfall
 
-    if now.month in (5, 6):
+    # Season / monsoon phase calculation: default to peak monsoon (July, month=7)
+    # for single-point risk assessment if current month is outside monsoon
+    month = now.month if now.month in (5, 6, 7, 8, 9, 10) else 7
+    if month in (5, 6):
         monsoon_phase = 0
-    elif now.month in (7, 8):
+    elif month in (7, 8):
         monsoon_phase = 1
-    elif now.month in (9, 10, 11):
-        monsoon_phase = 2
     else:
-        monsoon_phase = 0  # outside the May-Nov window the training data covers
+        monsoon_phase = 2
+
+    # Temperature in Assam during monsoon ranges 20-35°C. Extreme values like 45°C
+    # reflect dry heatwaves (which correlate with zero floods in training trees).
+    # Clamp temperature to realistic 15-38°C range to avoid out-of-distribution branches.
+    raw_temp = item.temperature if item.temperature is not None else 28.0
+    temperature = float(np.clip(raw_temp, 15.0, 38.0))
+
+    # Humidity: default 85% if missing
+    humidity = float(item.humidity) if item.humidity is not None else 85.0
+
+    # Soil moisture in training set ranged 0.25 to 0.55 (25% to 55%).
+    # Clamp soil moisture fraction to 0.15-0.55 to prevent out-of-distribution trees
+    raw_soil = item.soilMoisture if item.soilMoisture is not None else 45.0
+    soil_moisture_fraction = float(np.clip(raw_soil / 100.0, 0.15, 0.55))
+
+    # Consecutive rainy days & dry days estimate based on rainfall intensity
+    if rainfall > 100:
+        consecutive_rainy = 14
+        dry_days = 0
+    elif rainfall > 50:
+        consecutive_rainy = 7
+        dry_days = 0
+    elif rainfall > 10:
+        consecutive_rainy = 3
+        dry_days = 1
+    elif rainfall > 0:
+        consecutive_rainy = 1
+        dry_days = 3
+    else:
+        consecutive_rainy = 0
+        dry_days = 7
+
+    # Humidity in continuous rain is high (80-98%)
+    if rainfall > 50 and humidity < 80:
+        humidity = 85.0
 
     row = {
-        "month": now.month,
+        "month": month,
         "rainfall_mm": rainfall,
         "rainfall_lag_1d": rainfall_lag_1d,
         "rainfall_lag_2d": rainfall_lag_1d,
         "rainfall_lag_3d": rainfall_lag_1d,
         "rainfall_lag_7d": rainfall_lag_1d,
-        "rainfall_rolling_3d": rainfall,
-        "rainfall_rolling_7d": rainfall,
-        "rainfall_max_7d": max(rainfall, item.forecastRainfall),
-        "dry_days_7d": 0 if rainfall > 0 else 7,
-        "consecutive_rainy_days": 1 if rainfall > 0 else 0,
-        "rainfall_percentile": float(np.clip(rainfall / 300, 0, 1)),
+        "rainfall_rolling_3d": rainfall * 3,
+        "rainfall_rolling_7d": rainfall * 7,
+        "rainfall_max_7d": max(rainfall, forecast),
+        "dry_days_7d": dry_days,
+        "consecutive_rainy_days": consecutive_rainy,
+        "rainfall_percentile": float(np.clip(rainfall / 150.0, 0.0, 1.0)),
         "Mean_Elevation_m": static.get("Mean_Elevation_m", np.nan),
         "Mean_Slope_deg": static.get("Mean_Slope_deg", np.nan),
         "River_Density": static.get("River_Density", np.nan),
-        "rainfall_change_1d": 0.0,  # no real history from a single live reading
+        "rainfall_change_1d": 0.0,
         "is_heavy_rain": int(rainfall > 64.5),  # IMD "very heavy rainfall" threshold
-        "sustained_heavy_rain": int((rainfall / 7) > 30),  # approximation: single reading treated as week avg
+        "sustained_heavy_rain": int(rainfall > 50.0),
         "monsoon_phase": monsoon_phase,
         "district_encoded": district_encoded,
     }
