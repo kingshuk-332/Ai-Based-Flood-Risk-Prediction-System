@@ -2,7 +2,7 @@
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location $ScriptDir
 
-$env:PATH += ";C:\Users\tehji\AppData\Local\OpenAI\Codex\runtimes\cua_node\fb8898c05a62885e\bin"
+$NodeExe = "C:\Users\tehji\AppData\Local\OpenAI\Codex\runtimes\cua_node\fb8898c05a62885e\bin\node.exe"
 
 Write-Host "===================================================" -ForegroundColor Cyan
 Write-Host "          Launching FloodGuard Assam" -ForegroundColor Cyan
@@ -14,7 +14,7 @@ Start-Process cmd.exe -ArgumentList "/k cd /d `"$ScriptDir`" && .\.venv\Scripts\
 
 # 2. Start Frontend
 Write-Host "Starting Frontend UI on Port 5173..." -ForegroundColor Yellow
-Start-Process cmd.exe -ArgumentList "/k cd /d `"$ScriptDir`" && set `"PATH=%PATH%;C:\Users\tehji\AppData\Local\OpenAI\Codex\runtimes\cua_node\fb8898c05a62885e\bin`" && .\.node_modules\.bin\vite.cmd"
+Start-Process cmd.exe -ArgumentList "/k cd /d `"$ScriptDir`" && `"$NodeExe`" `"node_modules\vite\bin\vite.js`""
 
 # 3. Wait and open browser
 Start-Sleep -Seconds 3
