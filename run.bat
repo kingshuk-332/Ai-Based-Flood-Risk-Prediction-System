@@ -1,25 +1,34 @@
 @echo off
 title FloodGuard Assam Launcher
-cd /d %~dp0
+cd /d "%~dp0"
 
 echo ===================================================
 echo           Launching FloodGuard Assam
 echo ===================================================
 echo.
 
-:: 1. Start Python FastAPI Backend (Port 8000)
+set "PYTHON_EXE="
+if exist "%~dp0.venv\Scripts\python.exe" set "PYTHON_EXE=%~dp0.venv\Scripts\python.exe"
+if not defined PYTHON_EXE set "PYTHON_EXE=python"
+
+set "NODE_EXE="
+where node >nul 2>nul
+if not errorlevel 1 set "NODE_EXE=node"
+if not defined NODE_EXE if exist "C:\Program Files\nodejs\node.exe" set "NODE_EXE=C:\Program Files\nodejs\node.exe"
+if not defined NODE_EXE if exist "%LocalAppData%\Programs\node\node.exe" set "NODE_EXE=%LocalAppData%\Programs\node\node.exe"
+if not defined NODE_EXE if exist "%LocalAppData%\OpenAI\Codex\runtimes\cua_node\fb8898c05a62885e\bin\node.exe" set "NODE_EXE=%LocalAppData%\OpenAI\Codex\runtimes\cua_node\fb8898c05a62885e\bin\node.exe"
+
+echo Python Runtime: %PYTHON_EXE%
+echo Node Runtime:   %NODE_EXE%
+echo.
+
 echo Starting Backend API (Port 8000)...
-start "FloodGuard Backend API" cmd /k "cd /d %~dp0 && .\.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000"
+start "FloodGuard Backend API" cmd /k "cd /d "%~dp0" && "%PYTHON_EXE%" -m uvicorn backend.main:app --host 127.0.0.1 --port 8000"
 
-:: 2. Start React Vite Frontend (Port 5173)
 echo Starting Frontend UI (Port 5173)...
-start "FloodGuard Frontend UI" cmd /k "cd /d %~dp0 && C:\Users\tehji\AppData\Local\OpenAI\Codex\runtimes\cua_node\fb8898c05a62885e\bin\node.exe node_modules\vite\bin\vite.js"
+start "FloodGuard Frontend UI" cmd /k "cd /d "%~dp0" && "%NODE_EXE%" node_modules\vite\bin\vite.js"
 
-:: 3. Wait 3 seconds for servers to initialize
 timeout /t 3 /nobreak >nul
-
-:: 4. Open default web browser to the app
-echo Opening App in Browser...
 start http://localhost:5173
 
 echo.
