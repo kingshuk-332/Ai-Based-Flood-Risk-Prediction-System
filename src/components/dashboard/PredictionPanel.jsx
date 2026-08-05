@@ -10,25 +10,20 @@ import { useToast } from '@/components/common/Toast.jsx'
 
 const initialForm = {
   district: districts[0].id,
-  rainfall: 120,
-  riverLevel: 500, // m3/s discharge, not metres — see FIELDS comment above
-  humidity: 80,
+  rainfall: 150,
+  riverLevel: 15000, // m3/s discharge
+  humidity: 90,
   temperature: 28,
-  soilMoisture: 65,
-  forecastRainfall: 90,
+  soilMoisture: 50,
+  forecastRainfall: 120,
 }
 
-// usedByModel flips to true once ml/artifacts is retrained on the output of
-// ml/rebuild_preprocessed_with_extra_features.py (adds river_discharge_m3s,
-// humidity_pct, temperature_c, soil_moisture_pct as real training features —
-// see backend/routers/predict.py's optional_inputs block, which already
-// forwards these fields whenever the loaded artifact supports them).
 const FIELDS = [
   { key: 'rainfall', label: 'Rainfall (mm)', min: 0, max: 400, step: 1, usedByModel: true },
-  { key: 'riverLevel', label: 'River Discharge (m³/s)', min: 0, max: 5000, step: 10, usedByModel: true },
-  { key: 'humidity', label: 'Humidity (%)', min: 0, max: 100, step: 1, usedByModel: true },
-  { key: 'temperature', label: 'Temperature (°C)', min: 0, max: 45, step: 1, usedByModel: true },
-  { key: 'soilMoisture', label: 'Soil Moisture (%)', min: 0, max: 100, step: 1, usedByModel: true },
+  { key: 'riverLevel', label: 'River Discharge (m³/s)', min: 0, max: 60000, step: 500, usedByModel: true },
+  { key: 'humidity', label: 'Humidity (%)', min: 40, max: 100, step: 1, usedByModel: true },
+  { key: 'temperature', label: 'Temperature (°C)', min: 15, max: 38, step: 1, usedByModel: true },
+  { key: 'soilMoisture', label: 'Soil Moisture (%)', min: 10, max: 60, step: 1, usedByModel: true },
   { key: 'forecastRainfall', label: 'Forecast Rainfall (mm)', min: 0, max: 400, step: 1, usedByModel: true },
 ]
 
