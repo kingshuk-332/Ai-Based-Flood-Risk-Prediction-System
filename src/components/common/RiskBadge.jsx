@@ -1,6 +1,6 @@
 import { AlertTriangle, ShieldCheck, AlertCircle, Flame } from 'lucide-react'
 import { RISK_LEVELS } from '@/data/dummyData.js'
-import { cn } from '@/lib.js'
+import { cn } from '@/lib/utils.js'
 
 const ICONS = {
   safe: ShieldCheck,

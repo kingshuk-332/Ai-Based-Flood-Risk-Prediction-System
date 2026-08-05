@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { cn } from '@/lib.js'
+import { cn } from '@/lib/utils.js'
 
 export default function GlassCard({ children, className, hover = true, delay = 0, ...props }) {
   return (

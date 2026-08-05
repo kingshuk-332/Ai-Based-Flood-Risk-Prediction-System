@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: floodguard-assam-backend
+    env: python
+    buildCommand: "pip install -r backend/requirements.txt && python -m backend.seed"
+    startCommand: "uvicorn backend.main:app --host 0.0.0.0 --port $PORT"
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.0
+      - key: CORS_ORIGINS
+        value: "*"

@@ -1,6 +1,6 @@
 import GlassCard from './GlassCard.jsx'
 import AnimatedCounter from './AnimatedCounter.jsx'
-import { cn } from '@/lib.js'
+import { cn } from '@/lib/utils.js'
 
 export default function StatCard({ icon: Icon, label, value, decimals = 0, suffix = '', accent = 'primary', delay = 0 }) {
   const accents = {
