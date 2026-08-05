@@ -8,26 +8,26 @@
     "rows": 12144,
     "positive_labels": 671,
     "positive_rate": 0.05525,
-    "pr_auc": 0.18376,
-    "roc_auc": 0.82685,
-    "precision_at_0_5": 0.20395,
-    "recall_at_0_5": 0.0924,
-    "f1_at_0_5": 0.12718
+    "pr_auc": 0.18606,
+    "roc_auc": 0.8252,
+    "precision_at_0_5": 0.22697,
+    "recall_at_0_5": 0.10283,
+    "f1_at_0_5": 0.14154
   },
   "test": {
     "rows": 12144,
     "positive_labels": 117,
     "positive_rate": 0.00963,
-    "pr_auc": 0.16068,
-    "roc_auc": 0.95326,
-    "precision_at_0_5": 0.15436,
-    "recall_at_0_5": 0.39316,
-    "f1_at_0_5": 0.22169
+    "pr_auc": 0.14087,
+    "roc_auc": 0.95016,
+    "precision_at_0_5": 0.15858,
+    "recall_at_0_5": 0.4188,
+    "f1_at_0_5": 0.23005
   },
   "risk_thresholds": {
-    "moderate": 0.11203286164233457,
-    "high": 0.5004283766806215,
-    "extreme": 0.7245993218271871
+    "moderate": 0.11276900601049826,
+    "high": 0.49812668313594344,
+    "extreme": 0.7210489844608146
   },
   "note": "precision/recall computed at the 'high' risk threshold, not 0.5 \u2014 see risk_thresholds"
 }
