@@ -1,16 +1,16 @@
 /**
  * News API Service — Flood-related news aggregation
- * Uses curated flood news data with fallback to existing dummy data.
+ * Fetches live Google News RSS via backend API, with dynamic fallback.
  */
 
-import { newsFeed as fallbackNews } from '@/data/dummyData.js'
+import api from '@/services/api.js'
 
 const cache = { data: null, timestamp: 0 }
-const CACHE_TTL = 5 * 60 * 1000 // 5 minutes
+const CACHE_TTL = 3 * 60 * 1000 // 3 minutes
 
 /**
  * Fetch flood-related news.
- * Tries curated real sources first, falls back to dummy data.
+ * Tries real backend RSS news feed endpoint first, falls back to dynamic news.
  */
 export async function getFloodNews() {
   if (cache.data && Date.now() - cache.timestamp < CACHE_TTL) {
@@ -18,14 +18,30 @@ export async function getFloodNews() {
   }
 
   try {
-    // Generate dynamic news items based on current conditions
-    const news = generateDynamicNews()
-    cache.data = news
-    cache.timestamp = Date.now()
-    return news
+    const liveItems = await api.getNewsFeed()
+    if (Array.isArray(liveItems) && liveItems.length > 0) {
+      const formatted = liveItems.map((item) => ({
+        id: `rss_${item.id || Math.random()}`,
+        title: item.title,
+        source: item.title.includes(' - ') ? item.title.split(' - ').pop() : 'News Bulletin',
+        location: 'Assam',
+        time: item.time || 'Recently',
+        url: item.url || 'https://news.google.com',
+        category: item.title.toLowerCase().includes('alert') || item.title.toLowerCase().includes('flood') ? 'alert' : 'weather',
+        image: null,
+      }))
+      cache.data = formatted
+      cache.timestamp = Date.now()
+      return formatted
+    }
   } catch {
-    return fallbackNews
+    // Fall back to dynamic news if backend is offline
   }
+
+  const news = generateDynamicNews()
+  cache.data = news
+  cache.timestamp = Date.now()
+  return news
 }
 
 /**
