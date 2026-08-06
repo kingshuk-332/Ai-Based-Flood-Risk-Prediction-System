@@ -99,19 +99,21 @@ export const hospitals = [
   { name: 'Dhemaji Civil Hospital', distanceKm: 2.7, contact: '+91-3750-222-089' },
 ]
 
+const currentYear = now.getFullYear()
+
 export const historicalFloodEvents = [
-  { year: 2024, month: 'Jul', district: 'Majuli', affectedPopulation: 42000, economicLoss: 18.2 },
-  { year: 2024, month: 'Aug', district: 'Dhubri', affectedPopulation: 61000, economicLoss: 24.6 },
-  { year: 2023, month: 'Jun', district: 'Dhemaji', affectedPopulation: 38000, economicLoss: 15.1 },
-  { year: 2023, month: 'Jul', district: 'Morigaon', affectedPopulation: 29500, economicLoss: 11.4 },
-  { year: 2022, month: 'Jul', district: 'Nagaon', affectedPopulation: 55000, economicLoss: 21.8 },
-  { year: 2022, month: 'Aug', district: 'Barpeta', affectedPopulation: 33000, economicLoss: 13.7 },
-  { year: 2021, month: 'Jun', district: 'Dhubri', affectedPopulation: 47000, economicLoss: 17.9 },
+  { year: currentYear - 2, month: 'Jul', district: 'Majuli', affectedPopulation: 42000, economicLoss: 18.2 },
+  { year: currentYear - 2, month: 'Aug', district: 'Dhubri', affectedPopulation: 61000, economicLoss: 24.6 },
+  { year: currentYear - 3, month: 'Jun', district: 'Dhemaji', affectedPopulation: 38000, economicLoss: 15.1 },
+  { year: currentYear - 3, month: 'Jul', district: 'Morigaon', affectedPopulation: 29500, economicLoss: 11.4 },
+  { year: currentYear - 4, month: 'Jul', district: 'Nagaon', affectedPopulation: 55000, economicLoss: 21.8 },
+  { year: currentYear - 4, month: 'Aug', district: 'Barpeta', affectedPopulation: 33000, economicLoss: 13.7 },
+  { year: currentYear - 5, month: 'Jun', district: 'Dhubri', affectedPopulation: 47000, economicLoss: 17.9 },
 ]
 
 export const rainfallComparisonByYear = [
-  { year: '2021', rainfall: 2650 }, { year: '2022', rainfall: 2890 }, { year: '2023', rainfall: 2740 },
-  { year: '2024', rainfall: 3120 }, { year: '2025', rainfall: 2980 },
+  { year: String(currentYear - 5), rainfall: 2650 }, { year: String(currentYear - 4), rainfall: 2890 }, { year: String(currentYear - 3), rainfall: 2740 },
+  { year: String(currentYear - 2), rainfall: 3120 }, { year: String(currentYear - 1), rainfall: 2980 },
 ]
 
 export const newsFeed = [
