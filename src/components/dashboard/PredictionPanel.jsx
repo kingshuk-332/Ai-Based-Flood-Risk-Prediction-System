@@ -22,7 +22,7 @@ const FIELDS = [
   { key: 'rainfall', label: 'Rainfall (mm)', min: 0, max: 400, step: 1, usedByModel: true },
   { key: 'riverLevel', label: 'River Discharge (m³/s)', min: 0, max: 60000, step: 500, usedByModel: true },
   { key: 'humidity', label: 'Humidity (%)', min: 40, max: 100, step: 1, usedByModel: true },
-  { key: 'temperature', label: 'Temperature (°C)', min: 15, max: 38, step: 1, usedByModel: true },
+  { key: 'temperature', label: 'Temperature (°C)', min: 5, max: 55, step: 1, usedByModel: true },
   { key: 'soilMoisture', label: 'Soil Moisture (%)', min: 10, max: 60, step: 1, usedByModel: true },
   { key: 'forecastRainfall', label: 'Forecast Rainfall (mm)', min: 0, max: 400, step: 1, usedByModel: true },
 ]

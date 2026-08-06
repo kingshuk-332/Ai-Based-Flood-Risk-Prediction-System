@@ -121,9 +121,9 @@ def _build_feature_row(item: PredictionRequest, artifact: dict) -> pd.DataFrame:
 
     # Temperature in Assam during monsoon ranges 20-35°C. Extreme values like 45°C
     # reflect dry heatwaves (which correlate with zero floods in training trees).
-    # Clamp temperature to realistic 15-38°C range to avoid out-of-distribution branches.
+    # Clamp temperature to 5-55°C range to avoid out-of-distribution branches.
     raw_temp = item.temperature if item.temperature is not None else 28.0
-    temperature = float(np.clip(raw_temp, 15.0, 38.0))
+    temperature = float(np.clip(raw_temp, 5.0, 55.0))
 
     # Humidity: default 85% if missing
     humidity = float(item.humidity) if item.humidity is not None else 85.0
