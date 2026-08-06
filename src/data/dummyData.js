@@ -74,14 +74,17 @@ export const liveWeather = {
   condition: 'Heavy Rain',
 }
 
+const now = new Date()
+const d = (hoursAgo) => new Date(now.getTime() - hoursAgo * 3600000).toISOString()
+
 export const alerts = [
-  { id: 1, district: 'Majuli', level: 'extreme', time: '2026-07-24T06:15:00', expectedLevel: '9.4 m', action: 'Immediate evacuation of low-lying char areas advised.' },
-  { id: 2, district: 'Dhubri', level: 'extreme', time: '2026-07-24T05:40:00', expectedLevel: '8.9 m', action: 'Relocate to nearest flood shelter within 6 hours.' },
-  { id: 3, district: 'Dhemaji', level: 'extreme', time: '2026-07-24T04:55:00', expectedLevel: '8.6 m', action: 'Embankment breach risk high; avoid riverside routes.' },
-  { id: 4, district: 'Morigaon', level: 'high', time: '2026-07-24T03:20:00', expectedLevel: '7.7 m', action: 'Move livestock and essentials to higher ground.' },
-  { id: 5, district: 'Nagaon', level: 'high', time: '2026-07-23T22:10:00', expectedLevel: '7.0 m', action: 'Stay alert; embankment monitoring in progress.' },
-  { id: 6, district: 'Sivasagar', level: 'moderate', time: '2026-07-23T18:45:00', expectedLevel: '6.2 m', action: 'Keep emergency kit ready; monitor local bulletins.' },
-  { id: 7, district: 'Kamrup Metropolitan', level: 'safe', time: '2026-07-23T12:00:00', expectedLevel: '4.3 m', action: 'No action required. Conditions stable.' },
+  { id: 1, district: 'Majuli', level: 'extreme', time: d(2), expectedLevel: '9.4 m', action: 'Immediate evacuation of low-lying char areas advised.' },
+  { id: 2, district: 'Dhubri', level: 'extreme', time: d(5), expectedLevel: '8.9 m', action: 'Relocate to nearest flood shelter within 6 hours.' },
+  { id: 3, district: 'Dhemaji', level: 'extreme', time: d(12), expectedLevel: '8.6 m', action: 'Embankment breach risk high; avoid riverside routes.' },
+  { id: 4, district: 'Morigaon', level: 'high', time: d(24), expectedLevel: '7.7 m', action: 'Move livestock and essentials to higher ground.' },
+  { id: 5, district: 'Nagaon', level: 'high', time: d(48), expectedLevel: '7.0 m', action: 'Stay alert; embankment monitoring in progress.' },
+  { id: 6, district: 'Sivasagar', level: 'moderate', time: d(72), expectedLevel: '6.2 m', action: 'Keep emergency kit ready; monitor local bulletins.' },
+  { id: 7, district: 'Kamrup Metropolitan', level: 'safe', time: d(120), expectedLevel: '4.3 m', action: 'No action required. Conditions stable.' },
 ]
 
 export const shelters = [
