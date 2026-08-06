@@ -149,13 +149,16 @@ async def charts_data(db: AsyncSession = Depends(get_db)):
     river_level_trend = []
     flood_probability_trend = []
 
-    for i, day in enumerate(days):
+    for i in range(7):
         if i < len(readings):
             rain = readings[i].rainfall_mm or 0
             level = readings[i].water_level_m or 0
+            # Use actual timestamp for the day label
+            day = readings[i].timestamp.strftime("%a") if readings[i].timestamp else days[i]
         else:
             rain = 0
             level = 0
+            day = days[i]
 
         rainfall_trend.append({"day": day, "rainfall": round(rain, 1)})
         river_level_trend.append({"day": day, "level": round(level, 1)})

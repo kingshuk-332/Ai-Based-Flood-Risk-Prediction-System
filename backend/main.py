@@ -76,5 +76,5 @@ async def health():
     return {
         "status": "ok",
         "modelAvailable": model_path.exists(),
-        "modelPath": str(model_path),
+        "modelFile": model_path.name,  # filename only — no server filesystem paths exposed
     }

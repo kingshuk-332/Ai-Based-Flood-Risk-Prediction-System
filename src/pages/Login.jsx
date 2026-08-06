@@ -88,9 +88,11 @@ export default function Login() {
           </button>
         </form>
 
-        <p className="mt-5 text-center text-xs text-slate-400">
-          Demo accounts: <code>admin / admin123</code> (admin) or <code>user / user123</code> (user)
-        </p>
+        {import.meta.env.DEV && (
+          <p className="mt-5 text-center text-xs text-slate-400">
+            Demo: <code>admin / admin123</code> (admin) or <code>user / user123</code> (user)
+          </p>
+        )}
 
         <p className="mt-4 text-center text-sm text-slate-500">
           Don&apos;t have an account?{' '}

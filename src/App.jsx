@@ -28,10 +28,13 @@ import About from '@/pages/About.jsx'
 import NotFound from '@/pages/NotFound.jsx'
 
 export default function App() {
-  const [darkMode, setDarkMode] = useState(false)
+  const [darkMode, setDarkMode] = useState(
+    () => localStorage.getItem('floodguard_darkMode') === 'true'
+  )
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode)
+    localStorage.setItem('floodguard_darkMode', darkMode)
   }, [darkMode])
 
   return (

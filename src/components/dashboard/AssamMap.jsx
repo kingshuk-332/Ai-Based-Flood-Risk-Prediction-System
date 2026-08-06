@@ -1,13 +1,16 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { MapContainer, TileLayer, CircleMarker, Tooltip as LeafletTooltip, useMap } from 'react-leaflet'
 import { useNavigate } from 'react-router-dom'
 import { RISK_LEVELS, districts } from '@/data/dummyData.js'
+import 'leaflet/dist/leaflet.css'
 
 const ASSAM_CENTER = [26.2006, 92.9376]
 
 function FlyToDistrict({ district }) {
   const map = useMap()
-  if (district) map.flyTo([district.lat, district.lng], 9, { duration: 0.8 })
+  useEffect(() => {
+    if (district) map.flyTo([district.lat, district.lng], 9, { duration: 0.8 })
+  }, [district, map])
   return null
 }
 

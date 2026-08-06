@@ -23,7 +23,7 @@ html {
 }
 
 body {
-  @apply bg-surface text-slate-800 font-sans antialiased;
+  @apply bg-slate-50 text-slate-800 font-sans antialiased;
   background-image: radial-gradient(circle at 20% 0%, #eff6ff 0%, #f8fafc 45%);
 }
 
@@ -34,7 +34,8 @@ body {
 
 /* Glassmorphism card */
 .glass-card {
-  @apply relative rounded-2xl border border-white/40 bg-white/70 backdrop-blur-xl shadow-glass;
+  @apply relative rounded-2xl border border-white/40 bg-white/70 backdrop-blur-xl;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08), 0 0 0 1px rgba(255, 255, 255, 0.5) inset;
 }
 .dark .glass-card {
   @apply border-white/10 bg-slate-900/60;
@@ -42,8 +43,9 @@ body {
 
 /* Gradient button */
 .btn-gradient {
-  @apply relative inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3 font-medium text-white shadow-soft transition-all duration-300;
+  @apply relative inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3 font-medium text-white transition-all duration-300;
   background: linear-gradient(135deg, #2563EB 0%, #3B82F6 100%);
+  box-shadow: 0 4px 15px rgba(37, 99, 235, 0.2);
 }
 .btn-gradient:hover {
   transform: translateY(-2px);
@@ -102,10 +104,39 @@ body {
 }
 
 .monitoring-card {
-  @apply rounded-2xl border border-slate-100 bg-white/80 p-4 backdrop-blur-md shadow-soft transition-all duration-300 dark:border-slate-800 dark:bg-slate-900/80;
+  @apply rounded-2xl border border-slate-100 bg-white/80 p-4 backdrop-blur-md transition-all duration-300 dark:border-slate-800 dark:bg-slate-900/80;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
 }
 
 .pulse-marker {
   animation: pulseRing 1.8s ease-out infinite;
 }
+
+/* Missing keyframe definitions */
+@keyframes shimmer {
+  0%   { background-position: -1000px 0; }
+  100% { background-position:  1000px 0; }
+}
+
+@keyframes pulseRing {
+  0%   { transform: scale(0.8); opacity: 1; }
+  100% { transform: scale(2.5); opacity: 0; }
+}
+
+@keyframes wave {
+  0%, 100% { transform: translateY(0) scaleX(1); }
+  50%       { transform: translateY(-8px) scaleX(1.05); }
+}
+
+@keyframes rainfall {
+  0%   { transform: translateY(-100%); opacity: 0; }
+  10%  { opacity: 1; }
+  90%  { opacity: 1; }
+  100% { transform: translateY(100vh); opacity: 0; }
+}
+
+.animate-wave     { animation: wave     3s ease-in-out infinite; }
+.animate-rainfall { animation: rainfall 1.2s linear infinite; }
+.hover-lift       { @apply transition-transform duration-300 ease-out; }
+.hover-lift:hover { transform: translateY(-4px); }
 

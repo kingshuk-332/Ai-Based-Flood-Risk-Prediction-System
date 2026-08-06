@@ -33,6 +33,8 @@ def _enforce_rate_limit(request: Request) -> None:
     ip = request.client.host if request.client else "unknown"
     now = time.time()
     attempts = [t for t in _ATTEMPTS[ip] if now - t < _WINDOW_SECONDS]
+    if not attempts:
+        _ATTEMPTS.pop(ip, None)  # prune empty keys to prevent unbounded memory growth
     if len(attempts) >= _MAX_ATTEMPTS:
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
@@ -112,10 +114,13 @@ async def forgot_password(body: ForgotPasswordRequest, request: Request, db: Asy
         data={"sub": user.username, "purpose": "password_reset"},
         expires_delta=timedelta(minutes=15),
     )
-    return {
-        "message": "If that email is registered, a reset link has been issued.",
-        "devOnlyResetToken": reset_token,  # remove this field once real email sending is wired up
-    }
+    # Log token server-side only. To send via email, wire up an SMTP/SendGrid provider here.
+    import logging as _log
+    _log.getLogger("routers.auth").info(
+        "[DEV] Password reset token issued for %s (not emailed — wire up SMTP before production)",
+        user.username,
+    )
+    return {"message": "If that email is registered, a reset link has been issued."}
 
 
 @router.post("/reset-password", status_code=status.HTTP_200_OK)

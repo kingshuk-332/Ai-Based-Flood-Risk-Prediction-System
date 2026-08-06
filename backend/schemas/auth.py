@@ -12,7 +12,7 @@ class LoginRequest(BaseModel):
 class RegisterRequest(BaseModel):
     username: str = Field(min_length=3, max_length=50)
     email: str = Field(min_length=5)
-    password: str = Field(min_length=4)
+    password: str = Field(min_length=8, description="Minimum 8 characters")
 
 
 class UserResponse(BaseModel):
@@ -36,4 +36,4 @@ class ForgotPasswordRequest(BaseModel):
 
 class ResetPasswordRequest(BaseModel):
     token: str
-    new_password: str = Field(min_length=4)
+    new_password: str = Field(min_length=8, description="Minimum 8 characters")

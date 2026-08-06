@@ -33,7 +33,7 @@ export default function Reports() {
       sheetName: 'Districts',
       data: districts.map((d) => ({
         District: d.name,
-        RiskLevel: d.riskLevel,
+        RiskLevel: d.risk,
         FloodProbability: d.floodProbability,
         Population: d.population,
       })),
@@ -92,8 +92,8 @@ export default function Reports() {
       <GlassCard>
         <h3 className="mb-4 font-semibold text-slate-800 dark:text-white">Recent Reports</h3>
         <div className="divide-y divide-slate-100 dark:divide-slate-800">
-          {REPORTS.map((r, i) => (
-            <div key={i} className="flex items-center justify-between py-3">
+          {REPORTS.map((r) => (
+            <div key={r.title} className="flex items-center justify-between py-3">
               <div className="flex items-center gap-3">
                 <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
                   <FileText className="h-4.5 w-4.5" />

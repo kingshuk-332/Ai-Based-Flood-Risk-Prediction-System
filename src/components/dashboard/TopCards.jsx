@@ -44,6 +44,7 @@ export default function TopCards() {
       )}
       {CARDS.map((card, i) => {
         const metric = metrics[card.key]
+        if (!metric) return null
         return (
           <GlassCard key={card.key} delay={i * 0.08}>
             <div className="mb-3 flex items-start justify-between">
@@ -58,7 +59,7 @@ export default function TopCards() {
             <p className="mb-2 text-sm text-slate-500">{card.label}</p>
             <div className="h-10">
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={metric.trend.map((v, idx) => ({ idx, v }))}>
+                <AreaChart data={(metric.trend || []).map((v, idx) => ({ idx, v }))}>
                   <defs>
                     <linearGradient id={`grad-${card.key}`} x1="0" y1="0" x2="0" y2="1">
                       <stop offset="0%" stopColor={card.color} stopOpacity={0.4} />

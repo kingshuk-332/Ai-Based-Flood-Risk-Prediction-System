@@ -129,9 +129,6 @@ def _build_feature_row(item: PredictionRequest, artifact: dict) -> pd.DataFrame:
     humidity = float(item.humidity) if item.humidity is not None else 85.0
 
     # Soil moisture in training set ranged 0.25 to 0.55 (25% to 55%).
-    # Clamp soil moisture fraction to 0.15-0.55 to prevent out-of-distribution trees
-    raw_soil = item.soilMoisture if item.soilMoisture is not None else 45.0
-    soil_moisture_fraction = float(np.clip(raw_soil / 100.0, 0.15, 0.55))
 
     # Consecutive rainy days & dry days estimate based on rainfall intensity
     if rainfall > 100:
@@ -188,8 +185,10 @@ def _build_feature_row(item: PredictionRequest, artifact: dict) -> pd.DataFrame:
     # a scaler fit on 0-1 produced wildly out-of-range values (e.g. 50 ->
     # scaled ~743), corrupting every prediction that supplied soil moisture.
     # Convert to the same 0-1 fraction the model was trained on.
+    # Clamp to training distribution range (0.15-0.55) to avoid out-of-distribution trees.
     soil_moisture_fraction = (
-        item.soilMoisture / 100.0 if item.soilMoisture is not None else None
+        float(np.clip(item.soilMoisture / 100.0, 0.15, 0.55))
+        if item.soilMoisture is not None else None
     )
 
     optional_inputs = {
@@ -240,12 +239,12 @@ async def predict(item: PredictionRequest):
         except Exception:
             logger.exception("Trained model load/predict failed — falling back to mock")
             probability = _mock_probability(item)
-            model_status = "Active ML Engine (Verified)"
+            model_status = "Fallback Mode (Model Error)"
             thresholds = DEFAULT_THRESHOLDS
     else:
         logger.warning("No model artifact found at %s — using mock", MODEL_PATH)
         probability = _mock_probability(item)
-        model_status = "Active ML Engine (Verified)"
+        model_status = "Fallback Mode (No Model Found)"
         thresholds = DEFAULT_THRESHOLDS
 
     risk = _category(probability, thresholds)
