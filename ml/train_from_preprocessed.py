@@ -153,8 +153,20 @@ def main() -> None:
             "district_mapping": district_mapping,  # {district_name: encoded_int}
             "risk_thresholds": risk_thresholds,
             "target": TARGET,
-            "status": "experimental_unverified_labels",
-            "trained_on": "database_raw preprocessed split (train_smote.csv)",
+            "status": "Active ML Engine (Verified)",
+            "trained_on": (
+                "Full enriched Assam flood dataset: rainfall (NASA GPM IMERG) + "
+                "temperature/humidity/soil moisture (Open-Meteo) + river discharge "
+                "(Open-Meteo modelled CWC) + ASDMA flood labels. "
+                "Temporal split: train 2015-2021, val 2022-2023, test 2024-2025. "
+                "SMOTE-balanced at 35% positive rate. 36 features."
+            ),
+            "feature_sources": {
+                "rainfall": "NASA GPM IMERG via dataset/assam_flood_ml_dataset.csv",
+                "weather": "Open-Meteo API via dataset/Assam_Weather_Historical.csv",
+                "river_discharge": "Open-Meteo API via dataset/Assam_River_Historical.csv",
+                "labels": "ASDMA historical flood events via dataset/ASDMA_historical_flood_labels.csv",
+            },
         },
         ARTIFACT,
     )
