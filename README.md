@@ -148,12 +148,6 @@ floodguard/
 
 ---
 
-## 🚀 Quick Start
-
-### ⚡ 1-Click Launch (Windows)
-
-Simply double-click **[`run.bat`](./run.bat)** in the root folder. It will launch both the FastAPI backend (port 8000) and React frontend (port 5173), and open `http://localhost:5173` in your browser.
-
 ---
 
 ### 💻 Manual Full Stack Setup
