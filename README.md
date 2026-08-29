@@ -1,4 +1,4 @@
-# 🌊 FloodGuard Assam — AI-Based Flood Risk Prediction & Early Warning System
+# 🌊 FloodPred — AI-Based Flood Risk Prediction & Early Warning System
 
 [![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=white)](https://reactjs.org/)
 [![Vite](https://img.shields.io/badge/Vite-5-646CFF?logo=vite&logoColor=white)](https://vitejs.dev/)
