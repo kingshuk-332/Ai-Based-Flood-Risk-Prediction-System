@@ -1,0 +1,127 @@
+import { useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { motion } from 'framer-motion'
+import { Waves, Eye, EyeOff, Loader2, CheckCircle2 } from 'lucide-react'
+import { useAuth } from '@/context/AuthContext.jsx'
+import { useLanguage } from '@/context/LanguageContext.jsx'
+
+export default function ResetPassword() {
+  const { resetPassword } = useAuth()
+  const { t } = useLanguage()
+  const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const [token, setToken] = useState(searchParams.get('token') || '')
+  const [password, setPassword] = useState('')
+  const [confirm, setConfirm] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [done, setDone] = useState(false)
+  const [error, setError] = useState('')
+
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+    setError('')
+    if (password !== confirm) {
+      setError('Passwords do not match')
+      return
+    }
+    setLoading(true)
+    try {
+      await resetPassword(token, password)
+      setDone(true)
+    } catch (err) {
+      setError(err.message || 'Reset failed — the link may have expired')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-eco-bg px-4">
+      <motion.div
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="glass-card w-full max-w-md border-eco-border bg-eco-surface/90 p-8 shadow-2xl"
+      >
+        <div className="mb-6 flex flex-col items-center text-center">
+          <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-eco-primary to-eco-primary-muted text-white shadow-eco-glow">
+            <Waves className="h-6 w-6" />
+          </span>
+          <h1 className="text-xl font-bold text-eco-text">Reset Password</h1>
+          <p className="text-xs text-eco-muted mt-1">{t('chooseNewPassword') || 'Configure your new secure access credentials'}</p>
+        </div>
+
+        {error && (
+          <p className="mb-4 rounded-xl border border-eco-coral/30 bg-eco-coral/10 px-3 py-2 text-xs text-eco-coral">{error}</p>
+        )}
+
+        {done ? (
+          <div className="flex flex-col items-center gap-3 py-2 text-center">
+            <CheckCircle2 className="h-10 w-10 text-emerald-400" />
+            <p className="text-xs text-eco-text">{t('passwordUpdated') || 'Password successfully updated'}</p>
+            <button onClick={() => navigate('/login', { replace: true })} className="btn-gradient w-full justify-center shadow-eco-glow">
+              Continue to Sign In
+            </button>
+          </div>
+        ) : (
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {!searchParams.get('token') && (
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-eco-muted">Reset Token</label>
+                <input
+                  required
+                  value={token}
+                  onChange={(e) => setToken(e.target.value)}
+                  className="w-full rounded-xl border border-eco-border bg-eco-bg px-3.5 py-2.5 text-xs text-eco-text outline-none focus:border-eco-primary"
+                  placeholder="Paste token"
+                />
+              </div>
+            )}
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-eco-muted">New Password</label>
+              <div className="relative">
+                <input
+                  required
+                  type={showPassword ? 'text' : 'password'}
+                  minLength={4}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="w-full rounded-xl border border-eco-border bg-eco-bg px-3.5 py-2.5 pr-10 text-xs text-eco-text outline-none focus:border-eco-primary"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((s) => !s)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-eco-muted hover:text-eco-text"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-eco-muted">Confirm Password</label>
+              <input
+                required
+                type={showPassword ? 'text' : 'password'}
+                minLength={4}
+                value={confirm}
+                onChange={(e) => setConfirm(e.target.value)}
+                className="w-full rounded-xl border border-eco-border bg-eco-bg px-3.5 py-2.5 text-xs text-eco-text outline-none focus:border-eco-primary"
+              />
+            </div>
+            <button type="submit" disabled={loading} className="btn-gradient w-full justify-center shadow-eco-glow">
+              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+              <span>Save New Password</span>
+            </button>
+          </form>
+        )}
+
+        {!done && (
+          <p className="mt-5 text-center text-xs text-eco-muted">
+            <Link to="/login" className="font-semibold text-eco-primary hover:underline">Back to sign in</Link>
+          </p>
+        )}
+      </motion.div>
+    </div>
+  )
+}

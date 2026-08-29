@@ -1,0 +1,171 @@
+import { createContext, useContext, useEffect, useState, useCallback } from 'react'
+import api from '@/services/api.js'
+
+const AuthContext = createContext(null)
+const STORAGE_KEY = 'floodguard_auth'
+
+// Fallback demo accounts — only used when VITE_USE_BACKEND=false (no real API).
+// This is the single source of truth for demo users; AdminPanel reads from
+// here via listAccounts() so the user list is never out of sync with login.
+let DUMMY_ACCOUNTS = [
+  { username: 'admin', password: 'admin123', user: { id: 1, username: 'admin', email: 'admin@aiflood.assam.gov.in', role: 'admin' } },
+  { username: 'user', password: 'user123', user: { id: 2, username: 'user', email: 'user@aiflood.assam.gov.in', role: 'user' } },
+]
+
+export function listAccounts() {
+  return DUMMY_ACCOUNTS.map((a) => a.user)
+}
+
+export function removeAccount(id) {
+  DUMMY_ACCOUNTS = DUMMY_ACCOUNTS.filter((a) => a.user.id !== id)
+}
+
+// FastAPI's 422 validation errors return `detail` as an array of
+// { loc, msg, type } objects, not a string. Passed straight into
+// `new Error(...)` that array stringifies to "[object Object]" for the
+// user. Normalize any shape (string, validation-error array, or a plain
+// Error) into a single readable string.
+function extractErrorMessage(detailOrErr, fallback) {
+  const detail = detailOrErr?.response?.data?.detail ?? detailOrErr
+  if (Array.isArray(detail)) {
+    return detail.map((d) => d?.msg || String(d)).join('; ') || fallback
+  }
+  if (typeof detail === 'string' && detail) return detail
+  if (detailOrErr instanceof Error && detailOrErr.message) return detailOrErr.message
+  return fallback
+}
+
+const USE_BACKEND = import.meta.env.VITE_USE_BACKEND === 'true'
+
+function readStoredAuth() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    return raw ? JSON.parse(raw) : null
+  } catch {
+    return null
+  }
+}
+
+export function AuthProvider({ children }) {
+  const [auth, setAuth] = useState(readStoredAuth)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState(null)
+
+  useEffect(() => {
+    if (auth) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(auth))
+    } else {
+      localStorage.removeItem(STORAGE_KEY)
+    }
+  }, [auth])
+
+  const login = useCallback(async ({ username, password }) => {
+    setLoading(true)
+    setError(null)
+    try {
+      if (USE_BACKEND) {
+        const data = await api.login({ username, password })
+        setAuth({ token: data.token, user: data.user })
+        return data.user
+      }
+      // Demo mode — validate against bundled accounts.
+      await new Promise((r) => setTimeout(r, 500))
+      const match = DUMMY_ACCOUNTS.find((a) => a.username === username && a.password === password)
+      if (!match) throw new Error('Invalid username or password')
+      setAuth({ token: 'demo-token', user: match.user })
+      return match.user
+    } catch (err) {
+      const message = extractErrorMessage(err, 'Login failed')
+      setError(message)
+      throw new Error(message)
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  const register = useCallback(async ({ username, email, password }) => {
+    setLoading(true)
+    setError(null)
+    try {
+      if (USE_BACKEND) {
+        const data = await api.register({ username, email, password })
+        setAuth({ token: data.token, user: data.user })
+        return data.user
+      }
+      await new Promise((r) => setTimeout(r, 500))
+      if (DUMMY_ACCOUNTS.some((a) => a.username === username)) {
+        throw new Error('Username already taken')
+      }
+      const user = { id: Date.now(), username, email, role: 'user' }
+      DUMMY_ACCOUNTS.push({ username, password, user })
+      setAuth({ token: 'demo-token', user })
+      return user
+    } catch (err) {
+      const message = extractErrorMessage(err, 'Registration failed')
+      setError(message)
+      throw new Error(message)
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  const forgotPassword = useCallback(async (email) => {
+    if (USE_BACKEND) {
+      try {
+        return await api.forgotPassword(email)
+      } catch (err) {
+        throw new Error(extractErrorMessage(err, 'Something went wrong'))
+      }
+    }
+    // Demo mode — there's no email service, so just confirm the account exists
+    // and hand back a fake token the demo reset page can use directly.
+    await new Promise((r) => setTimeout(r, 400))
+    const match = DUMMY_ACCOUNTS.find((a) => a.user.email === email)
+    return {
+      message: 'If that email is registered, a reset link has been issued.',
+      devOnlyResetToken: match ? `demo-reset-${match.username}` : null,
+    }
+  }, [])
+
+  const resetPassword = useCallback(async (token, newPassword) => {
+    if (USE_BACKEND) {
+      try {
+        return await api.resetPassword(token, newPassword)
+      } catch (err) {
+        throw new Error(extractErrorMessage(err, 'Reset failed — the link may have expired'))
+      }
+    }
+    await new Promise((r) => setTimeout(r, 400))
+    const username = token.replace('demo-reset-', '')
+    const account = DUMMY_ACCOUNTS.find((a) => a.username === username)
+    if (!account) throw new Error('Invalid or expired reset token')
+    account.password = newPassword
+    return { message: 'Password updated. You can now log in with your new password.' }
+  }, [])
+
+  const logout = useCallback(() => {
+    setAuth(null)
+  }, [])
+
+  const value = {
+    user: auth?.user || null,
+    token: auth?.token || null,
+    isAuthenticated: !!auth?.token,
+    isAdmin: auth?.user?.role === 'admin',
+    loading,
+    error,
+    login,
+    register,
+    logout,
+    forgotPassword,
+    resetPassword,
+  }
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+}
+
+export function useAuth() {
+  const ctx = useContext(AuthContext)
+  if (!ctx) throw new Error('useAuth must be used within an AuthProvider')
+  return ctx
+}

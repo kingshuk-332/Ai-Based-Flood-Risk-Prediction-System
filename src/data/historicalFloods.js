@@ -1,0 +1,103 @@
+export const DETAILED_HISTORICAL_FLOODS = [
+  {
+    year: 2024,
+    month: 'July',
+    severity: 'Extreme',
+    affectedDistricts: ['Barpeta', 'Dhubri', 'Dhemaji', 'Kamrup', 'Morigaon', 'Nagaon', 'Cachar'],
+    affectedPopulation: 2400000,
+    humanCasualties: 108,
+    croplandDamagedHa: 112000,
+    rainfallExcessPct: 34,
+    economicLossCr: 3850,
+    keyEvents: [
+      'Brahmaputra inundated Kaziranga National Park (over 70% flooded).',
+      'Barak valley submerged connecting roads to Tripura and Mizoram.',
+      'Over 600 relief camps established across 28 districts.',
+    ],
+  },
+  {
+    year: 2022,
+    month: 'May-June',
+    severity: 'Extreme',
+    affectedDistricts: ['Cachar', 'Haflong', 'Barpeta', 'Darrang', 'Nagaon', 'Hojai'],
+    affectedPopulation: 5400000,
+    humanCasualties: 197,
+    croplandDamagedHa: 240000,
+    rainfallExcessPct: 109,
+    economicLossCr: 10200,
+    keyEvents: [
+      'Catastrophic pre-monsoon floods in Dima Hasao caused massive landslides disrupting rail connectivity for months.',
+      'Silchar city remained underwater for over 10 days.',
+      'One of the worst flood disasters in Assam history.',
+    ],
+  },
+  {
+    year: 2020,
+    month: 'July',
+    severity: 'High',
+    affectedDistricts: ['Dhemaji', 'Lakhimpur', 'Biswanath', 'Udalguiri', 'Baksa', 'Barpeta'],
+    affectedPopulation: 3300000,
+    humanCasualties: 129,
+    croplandDamagedHa: 130000,
+    rainfallExcessPct: 22,
+    economicLossCr: 4500,
+    keyEvents: [
+      'Multi-wave flood during global COVID-19 pandemic compounded relief efforts.',
+      'Over 85% of Kaziranga National Park flooded, leading to animal displacement.',
+    ],
+  },
+  {
+    year: 2019,
+    month: 'July',
+    severity: 'High',
+    affectedDistricts: ['Barpeta', 'Morigaon', 'Dhubri', 'Goalpara', 'Kamrup'],
+    affectedPopulation: 5200000,
+    humanCasualties: 96,
+    croplandDamagedHa: 210000,
+    rainfallExcessPct: 28,
+    economicLossCr: 6100,
+    keyEvents: [
+      'Breaches in 30 embankments across the state.',
+      'Major erosion along Brahmaputra banks in Majuli and Dhubri.',
+    ],
+  },
+  {
+    year: 2016,
+    month: 'July-August',
+    severity: 'High',
+    affectedDistricts: ['Lakhimpur', 'Dhemaji', 'Jorhat', 'Golaghat', 'Barpeta'],
+    affectedPopulation: 1900000,
+    humanCasualties: 52,
+    croplandDamagedHa: 95000,
+    rainfallExcessPct: 18,
+    economicLossCr: 2900,
+    keyEvents: [
+      'Subansiri and Jia Bharali rivers overflowed danger levels.',
+      'Widespread destruction of standing paddy crops.',
+    ],
+  },
+  {
+    year: 2012,
+    month: 'June-July',
+    severity: 'Extreme',
+    affectedDistricts: ['All 27 districts'],
+    affectedPopulation: 4200000,
+    humanCasualties: 124,
+    croplandDamagedHa: 260000,
+    rainfallExcessPct: 45,
+    economicLossCr: 5200,
+    keyEvents: [
+      'Four waves of flood destroyed over 150km of embankments.',
+      'Heavy loss of livestock and rural infrastructure.',
+    ],
+  },
+]
+
+export const HISTORICAL_SUMMARY = {
+  averageAnnualLossCr: 4200,
+  mostVulnerableDistricts: ['Barpeta', 'Dhubri', 'Dhemaji', 'Lakhimpur', 'Cachar', 'Morigaon'],
+  peakFloodMonths: ['June', 'July', 'August'],
+  totalEmbankmentLengthKm: 4474,
+}
+
+export default { DETAILED_HISTORICAL_FLOODS, HISTORICAL_SUMMARY }
