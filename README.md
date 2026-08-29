@@ -18,7 +18,6 @@
 - [Tech Stack](#-tech-stack)
 - [Project Directory Structure](#-project-directory-structure)
 - [Quick Start](#-quick-start)
-  - [⚡ 1-Click Launch (Windows)](#-1-click-launch-windows)
   - [💻 Manual Full Stack Setup](#-manual-full-stack-setup)
   - [🎨 Frontend-Only Mode](#-frontend-only-mode)
 - [Demo Credentials](#-demo-credentials)
