@@ -7,16 +7,10 @@ FloodGuard Assam is engineered as a decoupled, full-stack disaster management an
 
 ---
 
-## ⚡ Option 1: 1-Click Launch (Windows)
-
-For the quickest local development startup on Windows:
-
-1. Double-click **[`run.bat`](../run.bat)** (or execute `.\start_app.ps1` in PowerShell).
-2. The launcher automatically detects your Python environment and Node.js installation, launches the FastAPI backend on port `8000`, starts the Vite frontend dev server on port `5173`, and opens `http://localhost:5173` in your default browser.
 
 ---
 
-## 💻 Option 2: Step-by-Step Manual Setup
+## 💻 Option 1: Step-by-Step Manual Setup
 
 ### 1. Frontend-Only Mode (Fast UI Testing)
 
