@@ -222,11 +222,11 @@ async def top_metrics(db: AsyncSession = Depends(get_db)):
 
     def _weather_status(cond, rain):
         cond_lower = cond.lower()
-        if "severe" in cond_lower or "thunder" in cond_lower:
-            return "extreme" if rain > 20 else "high"
-        if "heavy" in cond_lower or rain >= 25:
+        if "severe" in cond_lower or "violent" in cond_lower or rain >= 115.6:
+            return "extreme"
+        if "heavy" in cond_lower or rain >= 64.5:
             return "high"
-        if "moderate" in cond_lower or "rain" in cond_lower or rain >= 5:
+        if "moderate" in cond_lower or "thunder" in cond_lower or rain >= 15.6:
             return "moderate"
         return "safe"
 

@@ -125,7 +125,13 @@ async def fetch_all_districts_weather(districts: list[dict[str, Any]]) -> dict[s
                 "rainfall": avg_rain,
                 "temperature": round(total_temp / count, 1),
                 "humidity": round(total_hum / count, 1),
-                "condition": "Heavy Rain" if avg_rain > 15 else "Moderate Rain" if avg_rain > 3 else "Light Rain" if avg_rain > 0.5 else "Partly Cloudy",
+                "condition": (
+                    "Extremely Heavy Rain" if avg_rain >= 115.6
+                    else "Heavy Rain" if avg_rain >= 64.5
+                    else "Moderate Rain" if avg_rain >= 15.6
+                    else "Light Rain" if avg_rain >= 2.5
+                    else "Partly Cloudy"
+                ),
             }
             _weather_cache["district_data"] = results
             _weather_cache["timestamp"] = now

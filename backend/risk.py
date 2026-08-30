@@ -24,40 +24,33 @@ def station_ratio(water_level_m: float | None, danger_level_m: float | None, war
 
 
 def discharge_to_flood_ratio(discharge_m3s: float | None) -> float:
-    """Convert live river discharge at a GloFAS grid cell to a flood ratio.
+    """Convert live river discharge from GloFAS model output to an empirical flood ratio.
 
-    The Open-Meteo Flood API returns GloFAS model output at ~5 km grid
-    resolution.  Values represent the *local grid cell* discharge, not the
-    full cross-section of a major river — so numbers are much smaller than
-    you might expect for the Brahmaputra.
+    Assam river basin GloFAS discharge calibration:
+        <  100 m³/s    →  ratio 0.20–0.35  (base/low seasonal flow)
+        100–1,000 m³/s →  ratio 0.35–0.60  (normal monsoon flow)
+        1,000–5,000 m³/s → ratio 0.60–0.80 (elevated seasonal channel flow)
+        5,000–15,000 m³/s → ratio 0.80–0.95 (high — advisory level)
+        15,000–30,000 m³/s → ratio 0.95–1.10 (very high — warning/danger level)
+        > 30,000 m³/s  →  ratio 1.10–1.50  (extreme — severe flood inundation)
 
-    The mapping below is calibrated against observed GloFAS grid-cell
-    values for the Assam basin during the 2024–2026 monsoon cycles:
-
-        <  2  m³/s  →  ratio 0.20–0.30  (dry / normal base-flow)
-         2–10 m³/s  →  ratio 0.30–0.60  (normal monsoon flow)
-        10–30 m³/s  →  ratio 0.60–0.85  (elevated — advisory level)
-        30–80 m³/s  →  ratio 0.85–1.00  (high — warning level)
-        80–200 m³/s →  ratio 1.00–1.15  (very high — danger level)
-        >200  m³/s  →  ratio 1.15–1.50  (extreme — above danger)
-
-    Returns a value in [0.15, 1.50] that can be passed directly to
-    ``classify()`` as the ``ratio`` argument.
+    Returns a value in [0.20, 1.50] that can be passed to ``classify()``.
     """
     if discharge_m3s is None or discharge_m3s < 0:
-        return 0.3  # unknown — mild default
+        return 0.35  # unknown — mild default
 
-    if discharge_m3s < 2:
-        return 0.20 + discharge_m3s * 0.05
-    if discharge_m3s < 10:
-        return 0.30 + (discharge_m3s - 2) / 8 * 0.30
-    if discharge_m3s < 30:
-        return 0.60 + (discharge_m3s - 10) / 20 * 0.25
-    if discharge_m3s < 80:
-        return 0.85 + (discharge_m3s - 30) / 50 * 0.15
-    if discharge_m3s < 200:
-        return 1.00 + (discharge_m3s - 80) / 120 * 0.15
-    return min(1.50, 1.15 + (discharge_m3s - 200) / 800 * 0.35)
+    if discharge_m3s < 100:
+        return 0.20 + (discharge_m3s / 100.0) * 0.15
+    if discharge_m3s < 1000:
+        return 0.35 + ((discharge_m3s - 100.0) / 900.0) * 0.25
+    if discharge_m3s < 5000:
+        return 0.60 + ((discharge_m3s - 1000.0) / 4000.0) * 0.20
+    if discharge_m3s < 15000:
+        return 0.80 + ((discharge_m3s - 5000.0) / 10000.0) * 0.15
+    if discharge_m3s < 30000:
+        return 0.95 + ((discharge_m3s - 15000.0) / 15000.0) * 0.15
+    return min(1.50, 1.10 + ((discharge_m3s - 30000.0) / 20000.0) * 0.40)
+
 
 
 def classify(ratio: float, rainfall_mm: float = 0.0) -> tuple[str, int]:

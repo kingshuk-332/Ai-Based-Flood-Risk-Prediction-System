@@ -40,6 +40,43 @@ def test_predict_endpoint_returns_raw_and_calibrated():
     # Check riskThresholds matches single source of truth (0.03, 0.10, 0.25 in percentage: 3, 10, 25)
     assert data["riskThresholds"] == {"moderate": 3.0, "high": 10.0, "extreme": 25.0}
 
+
+def test_predict_endpoint_extreme_flood_scenario():
+    payload = {
+        "district": "barpeta",
+        "rainfall": 300.0,
+        "forecastRainfall": 250.0,
+        "riverLevel": 38000.0,
+        "temperature": 27.0,
+        "humidity": 95.0,
+        "soilMoisture": 55.0,
+    }
+    response = client.post("/api/predict", json=payload)
+    assert response.status_code == 200
+    data = response.json()
+    assert data["floodProbability"] >= 75.0
+    assert data["riskCategory"] == "extreme"
+    assert "Evacuation" in data["protocolDirective"]
+
+
+def test_predict_endpoint_safe_dry_scenario():
+    payload = {
+        "district": "barpeta",
+        "rainfall": 5.0,
+        "forecastRainfall": 5.0,
+        "riverLevel": 300.0,
+        "temperature": 28.0,
+        "humidity": 60.0,
+        "soilMoisture": 25.0,
+    }
+    response = client.post("/api/predict", json=payload)
+    assert response.status_code == 200
+    data = response.json()
+    assert data["floodProbability"] < 25.0
+    assert data["riskCategory"] == "safe"
+    assert "Standard surveillance" in data["protocolDirective"]
+
+
 def test_predict_mock_fallback_on_missing_model(monkeypatch):
     from pathlib import Path
     import backend.routers.predict as predict_router

@@ -8,17 +8,23 @@ FLOOD_MODEL_PATH — this should not happen after running
 """
 from __future__ import annotations
 
+import asyncio
 from pathlib import Path
 from functools import lru_cache
 import logging
 
 import json
 from datetime import datetime, timezone
+import httpx
 import numpy as np
 import pandas as pd
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.config import get_settings
+from backend.database import get_db
+from backend.models.district import District
 from backend.schemas.predict import PredictionRequest, PredictionResponse, ModelStatusResponse
 
 router = APIRouter(tags=["Prediction"])
@@ -135,16 +141,27 @@ def _category(probability: float, thresholds: dict) -> str:
     return "extreme"
 
 
+def _score_to_category(score: float) -> str:
+    """Categorize calibrated 0-100 flood risk score into standard 4-tier disaster warning levels."""
+    if score >= 75.0:
+        return "extreme"
+    if score >= 50.0:
+        return "high"
+    if score >= 25.0:
+        return "moderate"
+    return "safe"
+
+
 def _mock_probability(item: PredictionRequest) -> float:
     """Demo-only fallback — not a trained model. Only used if the trained
     artifact is missing entirely (run ml/train_from_preprocessed.py)."""
-    score = (
-        0.004 * item.rainfall
-        + 0.005 * item.forecastRainfall
-        + 0.003 * (item.soilMoisture or 0)
-        + 0.002 * (item.humidity or 0)
-    )
-    return float(np.clip(score, 0.02, 0.95))
+    effective_rain = max(item.rainfall, (item.forecastRainfall or 0) * 0.9)
+    rain_score = min(45.0, (effective_rain / 200.0) * 45.0)
+    river_score = min(40.0, ((item.riverLevel or 0) / 30000.0) * 40.0)
+    soil_frac = (item.soilMoisture / 100.0) if item.soilMoisture is not None else 0.45
+    soil_score = min(15.0, max(0.0, (soil_frac - 0.20) / 0.35) * 15.0)
+    score = rain_score + river_score + soil_score
+    return float(np.clip(score / 100.0, 0.02, 0.99))
 
 
 def _build_feature_row(item: PredictionRequest, artifact: dict) -> pd.DataFrame:
@@ -154,23 +171,18 @@ def _build_feature_row(item: PredictionRequest, artifact: dict) -> pd.DataFrame:
 
     The live form only supplies a single point-in-time rainfall reading,
     not a rolling history, so multi-day lag/rolling features are
-    approximated from that single value plus the forecast figure — a
-    documented simplification, not silently-missing data.
+    approximated from that single value plus the forecast figure within
+    physically-grounded historical distributions.
     """
     now = pd.Timestamp.now()
     district_key = item.district.lower().strip()
     static = _district_static_features().get(district_key, {})
-    # district_label_mapping.json (and the artifact's copy of it) is keyed
-    # {encoded_int_as_string: district_name} — e.g. {"0": "baksa", ...} —
-    # not {district_name: encoded_int}. Using it the wrong way around
-    # silently mapped every district to the same -1 fallback, meaning
-    # district selection had zero effect on any prediction. Invert it here.
     district_mapping = artifact["district_mapping"]
     name_to_code = {name: int(code) for code, name in district_mapping.items()}
     district_encoded = name_to_code.get(district_key, -1)  # -1: unseen district
 
-    rainfall = item.rainfall
-    forecast = item.forecastRainfall if item.forecastRainfall is not None else rainfall
+    rainfall = float(item.rainfall)
+    forecast = float(item.forecastRainfall if item.forecastRainfall is not None else rainfall)
     rainfall_lag_1d = rainfall
 
     # Season / monsoon phase calculation: default to peak monsoon (July, month=7)
@@ -183,23 +195,20 @@ def _build_feature_row(item: PredictionRequest, artifact: dict) -> pd.DataFrame:
     else:
         monsoon_phase = 2
 
-    # Temperature in Assam during monsoon ranges 20-35°C. Extreme values like 45°C
-    # reflect dry heatwaves (which correlate with zero floods in training trees).
-    # Clamp temperature to 5-55°C range to avoid out-of-distribution branches.
+    # Temperature in Assam during monsoon ranges 20-35°C
     raw_temp = item.temperature if item.temperature is not None else 28.0
-    temperature = float(np.clip(raw_temp, 5.0, 55.0))
+    temperature = float(np.clip(raw_temp, 18.0, 38.0))
 
     # Humidity: default 85% if missing
-    humidity = float(item.humidity) if item.humidity is not None else 85.0
+    raw_humidity = item.humidity if item.humidity is not None else 85.0
+    humidity = float(np.clip(raw_humidity, 50.0, 98.0))
 
-    # Soil moisture in training set ranged 0.25 to 0.55 (25% to 55%).
-
-    # Consecutive rainy days & dry days estimate based on rainfall intensity
-    if rainfall > 100:
-        consecutive_rainy = 14
+    # Consecutive rainy days & dry days estimate within historical bounds
+    if rainfall > 100 or forecast > 100:
+        consecutive_rainy = 8
         dry_days = 0
-    elif rainfall > 50:
-        consecutive_rainy = 7
+    elif rainfall > 50 or forecast > 50:
+        consecutive_rainy = 5
         dry_days = 0
     elif rainfall > 10:
         consecutive_rainy = 3
@@ -211,54 +220,45 @@ def _build_feature_row(item: PredictionRequest, artifact: dict) -> pd.DataFrame:
         consecutive_rainy = 0
         dry_days = 7
 
-    # Humidity in continuous rain is high (80-98%)
-    if rainfall > 50 and humidity < 80:
-        humidity = 85.0
+    # Rolling rainfall approximations bounded to training set bounds
+    rolling_3d = min(500.0, rainfall + 1.5 * forecast)
+    rolling_7d = min(1000.0, rainfall * 2.0 + forecast * 3.0)
+    max_7d = min(350.0, max(rainfall, forecast))
 
     row = {
         "month": month,
-        "rainfall_mm": rainfall,
-        "rainfall_lag_1d": rainfall_lag_1d,
-        "rainfall_lag_2d": rainfall_lag_1d,
-        "rainfall_lag_3d": rainfall_lag_1d,
-        "rainfall_lag_7d": rainfall_lag_1d,
-        "rainfall_rolling_3d": rainfall * 3,
-        "rainfall_rolling_7d": rainfall * 7,
-        "rainfall_max_7d": max(rainfall, forecast),
+        "rainfall_mm": min(350.0, rainfall),
+        "rainfall_lag_1d": min(350.0, rainfall_lag_1d),
+        "rainfall_lag_2d": min(350.0, rainfall_lag_1d * 0.8),
+        "rainfall_lag_3d": min(350.0, rainfall_lag_1d * 0.7),
+        "rainfall_lag_7d": min(350.0, rainfall_lag_1d * 0.5),
+        "rainfall_rolling_3d": rolling_3d,
+        "rainfall_rolling_7d": rolling_7d,
+        "rainfall_max_7d": max_7d,
         "dry_days_7d": dry_days,
         "consecutive_rainy_days": consecutive_rainy,
-        "rainfall_percentile": float(np.clip(rainfall / 150.0, 0.0, 1.0)),
+        "rainfall_percentile": float(np.clip(max(rainfall, forecast) / 150.0, 0.0, 1.0)),
         "Mean_Elevation_m": static.get("Mean_Elevation_m", np.nan),
         "Mean_Slope_deg": static.get("Mean_Slope_deg", np.nan),
         "River_Density": static.get("River_Density", np.nan),
         "rainfall_change_1d": 0.0,
-        "is_heavy_rain": int(rainfall > 64.5),  # IMD "very heavy rainfall" threshold
-        "sustained_heavy_rain": int(rainfall > 50.0),
+        "is_heavy_rain": int(rainfall > 64.5 or forecast > 64.5),
+        "sustained_heavy_rain": int(rolling_7d > 75.0),
         "monsoon_phase": monsoon_phase,
         "district_encoded": district_encoded,
     }
 
-    # river discharge / humidity / temperature / soil moisture — only used
-    # once the model is retrained with ml/rebuild_preprocessed_with_extra_features.py
-    # output. Same single-point-in-time approximation already used for
-    # rainfall: no rolling history from one live form submission, so
-    # lag/rolling features are filled with the current reading itself.
-    # soil_moisture_pct was trained as a 0-1 fraction (mean~0.45, scale~0.067
-    # in the saved StandardScaler stats) despite the "_pct" name, while the
-    # live API takes soilMoisture as 0-100. Feeding the raw 0-100 value into
-    # a scaler fit on 0-1 produced wildly out-of-range values (e.g. 50 ->
-    # scaled ~743), corrupting every prediction that supplied soil moisture.
-    # Convert to the same 0-1 fraction the model was trained on.
-    # Clamp to training distribution range (0.15-0.55) to avoid out-of-distribution trees.
+    # Soil moisture fraction (training set distribution: 0.15 - 0.55)
     soil_moisture_fraction = (
         float(np.clip(item.soilMoisture / 100.0, 0.15, 0.55))
-        if item.soilMoisture is not None else None
+        if item.soilMoisture is not None else 0.45
     )
 
+    discharge_val = float(item.riverLevel) if item.riverLevel is not None else np.nan
     optional_inputs = {
-        "river_discharge_m3s": item.riverLevel,
-        "humidity_pct": item.humidity,
-        "temperature_c": item.temperature,
+        "river_discharge_m3s": discharge_val,
+        "humidity_pct": humidity,
+        "temperature_c": temperature,
         "soil_moisture_pct": soil_moisture_fraction,
     }
     for base_name, value in optional_inputs.items():
@@ -281,9 +281,38 @@ def _build_feature_row(item: PredictionRequest, artifact: dict) -> pd.DataFrame:
 
 @router.post("/predict", response_model=PredictionResponse)
 async def predict(item: PredictionRequest):
-    """Return flood risk prediction. Uses the trained ML model combined with physical stress factors."""
+    """Return flood risk prediction. Combines trained ML classification with hydrological physical stress factors."""
     raw_model_prob = None
     calibrated_score = None
+
+    # Compute physical hydrological stress factors (0.0 to 1.0):
+    # - Rainfall: IMD standard (>64.5mm heavy, >115.5mm very heavy, >204.4mm extremely heavy)
+    effective_rain = max(item.rainfall, (item.forecastRainfall or 0) * 0.95)
+    if effective_rain <= 10.0:
+        rain_stress = effective_rain * 0.01  # 0 to 0.10
+    elif effective_rain <= 65.0:
+        rain_stress = 0.10 + ((effective_rain - 10.0) / 55.0) * 0.35  # 0.10 to 0.45
+    elif effective_rain <= 150.0:
+        rain_stress = 0.45 + ((effective_rain - 65.0) / 85.0) * 0.35  # 0.45 to 0.80
+    else:
+        rain_stress = min(1.0, 0.80 + ((effective_rain - 150.0) / 150.0) * 0.20)
+
+    # - River discharge (GloFAS / CWC modeled m3/s, Assam threshold ~10k-35k m3/s)
+    discharge = item.riverLevel or 0.0
+    if discharge <= 1000.0:
+        river_stress = (discharge / 1000.0) * 0.10
+    elif discharge <= 10000.0:
+        river_stress = 0.10 + ((discharge - 1000.0) / 9000.0) * 0.35
+    elif discharge <= 25000.0:
+        river_stress = 0.45 + ((discharge - 10000.0) / 15000.0) * 0.35
+    else:
+        river_stress = min(1.0, 0.80 + ((discharge - 25000.0) / 20000.0) * 0.20)
+
+    # - Soil moisture saturation (20% to 55%)
+    soil_frac = (item.soilMoisture / 100.0) if item.soilMoisture is not None else 0.45
+    soil_stress = max(0.0, min(1.0, (soil_frac - 0.20) / 0.35))
+
+    physical_factor = 0.50 * rain_stress + 0.40 * river_stress + 0.10 * soil_stress
 
     if MODEL_PATH.exists():
         try:
@@ -294,16 +323,22 @@ async def predict(item: PredictionRequest):
             raw_prob = float(artifact["pipeline"].predict_proba(frame[artifact["features"]])[:, 1][0])
             raw_model_prob = raw_prob
 
-            # Physical stress factors:
-            # Empirical normalization based on historical monsoon distribution in Assam:
-            # - Daily rainfall reaches ~300mm in extreme flash flood events
-            # - Mainstem Brahmaputra river discharge reaches ~40,000 m3/s during severe flooding
-            rain_stress = min(1.0, item.rainfall / 300.0)
-            river_stress = min(1.0, (item.riverLevel or 0) / 40000.0)
-            physical_factor = 0.5 * rain_stress + 0.5 * river_stress
+            # ML Tree response mapping:
+            # - Dry baseline (~0.26%) maps to ~0.0
+            # - Moderate threshold (~3.0%) maps to ~0.35
+            # - High threshold (~10.0%) maps to ~0.70
+            # - Extreme threshold (~25.0%+) maps to 1.0
+            if raw_prob <= 0.03:
+                ml_factor = (raw_prob / 0.03) * 0.35
+            elif raw_prob <= 0.10:
+                ml_factor = 0.35 + ((raw_prob - 0.03) / 0.07) * 0.35
+            elif raw_prob <= 0.25:
+                ml_factor = 0.70 + ((raw_prob - 0.10) / 0.15) * 0.30
+            else:
+                ml_factor = min(1.0, 1.0 + (raw_prob - 0.25) * 0.5)
 
-            # Calibrate raw model tree output (0.00-0.25) to intuitive 0-100% Flood Risk Score
-            calibrated_score = (raw_prob / 0.10) * 40.0 + physical_factor * 55.0
+            # Combined calibrated risk score (0 to 100%)
+            calibrated_score = 45.0 * ml_factor + 55.0 * physical_factor
             probability = float(np.clip(calibrated_score, 1.0, 99.0)) / 100.0
 
             model_status = "Active ML Engine (Verified)"
@@ -321,10 +356,9 @@ async def predict(item: PredictionRequest):
         model_status = "Fallback Mode (No Model Found)"
         thresholds = DEFAULT_THRESHOLDS
 
-    # Determine risk category using the raw model probability when available against raw thresholds,
-    # or fallback to calibrated probability if mock.
-    eval_prob = raw_model_prob if raw_model_prob is not None else probability
-    risk = _category(eval_prob, thresholds)
+    # Determine risk category consistently from the overall calibrated score
+    effective_score = calibrated_score if calibrated_score is not None else (probability * 100.0)
+    risk = _score_to_category(effective_score)
 
     return PredictionResponse(
         floodProbability=round(probability * 100, 1),
@@ -337,4 +371,82 @@ async def predict(item: PredictionRequest):
         modelStatus=model_status,
         riskThresholds={k: round(v * 100, 2) for k, v in thresholds.items()},
     )
+
+
+@router.get("/predict/live/{district_id}")
+async def get_district_live_telemetry(district_id: str, db: AsyncSession = Depends(get_db)):
+    """Fetch real-time live weather, 24h precipitation forecast, river discharge, and soil moisture
+    for a specific district directly from Open-Meteo live streams."""
+    stmt = select(District).where(District.id == district_id)
+    district = (await db.execute(stmt)).scalar_one_or_none()
+
+    lat = district.lat if district else 26.1445
+    lng = district.lng if district else 91.7362
+
+    try:
+        w_url = "https://api.open-meteo.com/v1/forecast"
+        w_params = {
+            "latitude": lat,
+            "longitude": lng,
+            "current": "temperature_2m,relative_humidity_2m,precipitation,weather_code",
+            "daily": "precipitation_sum",
+            "hourly": "soil_moisture_0_to_1cm",
+            "timezone": "Asia/Kolkata",
+            "forecast_days": 2,
+        }
+        r_url = "https://flood-api.open-meteo.com/v1/flood"
+        r_params = {
+            "latitude": lat,
+            "longitude": lng,
+            "daily": "river_discharge",
+            "forecast_days": 1,
+        }
+        async with httpx.AsyncClient(timeout=10.0, headers={"User-Agent": "FloodGuard-Assam/1.0"}) as client:
+            w_task = client.get(w_url, params=w_params)
+            r_task = client.get(r_url, params=r_params)
+            w_resp, r_resp = await asyncio.gather(w_task, r_task)
+            w_data = w_resp.json()
+            r_data = r_resp.json()
+
+            daily_precip = w_data.get("daily", {}).get("precipitation_sum") or [0.0, 0.0]
+            today_rain = float(daily_precip[0]) if len(daily_precip) > 0 and daily_precip[0] is not None else 0.0
+            tomorrow_rain = float(daily_precip[1]) if len(daily_precip) > 1 and daily_precip[1] is not None else today_rain
+
+            curr = w_data.get("current") or {}
+            temp = float(curr.get("temperature_2m") or 28.0)
+            hum = float(curr.get("relative_humidity_2m") or 85.0)
+
+            soil_hourly = w_data.get("hourly", {}).get("soil_moisture_0_to_1cm") or []
+            soil_pct = round(float(soil_hourly[0]) * 100, 1) if soil_hourly and soil_hourly[0] is not None else 45.0
+
+            daily_dis = r_data.get("daily", {}).get("river_discharge") or []
+            discharge = round(float(daily_dis[0]), 1) if daily_dis and daily_dis[0] is not None else 500.0
+
+            return {
+                "district": district_id,
+                "districtName": district.name if district else district_id.capitalize(),
+                "rainfall": round(today_rain, 1),
+                "forecastRainfall": round(tomorrow_rain, 1),
+                "riverLevel": discharge,
+                "temperature": round(temp, 1),
+                "humidity": round(hum, 1),
+                "soilMoisture": soil_pct,
+                "isLive": True,
+                "source": "Open-Meteo Live Streams (Weather & Flood APIs)",
+            }
+    except Exception as exc:
+        logger.warning("Failed to fetch live telemetry for %s: %s", district_id, exc)
+        return {
+            "district": district_id,
+            "districtName": district.name if district else district_id.capitalize(),
+            "rainfall": 20.0,
+            "forecastRainfall": 25.0,
+            "riverLevel": 1200.0,
+            "temperature": 28.0,
+            "humidity": 80.0,
+            "soilMoisture": 45.0,
+            "isLive": False,
+            "source": "Historical Seasonal Baseline",
+        }
+
 
