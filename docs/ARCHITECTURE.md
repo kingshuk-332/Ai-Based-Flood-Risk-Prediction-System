@@ -2,7 +2,7 @@
 
 ## 1. High-Level Architecture Overview
 
-FloodGuard Assam is engineered as a robust, decoupled disaster management platform delivering real-time flood monitoring, risk simulation, and early warning intelligence across Assam's 33 districts.
+FloodPred Assam is engineered as a robust, decoupled disaster management platform delivering real-time flood monitoring, risk simulation, and early warning intelligence across Assam's 33 districts.
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────────┐
