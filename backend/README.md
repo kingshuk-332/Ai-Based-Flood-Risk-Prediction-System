@@ -1,4 +1,4 @@
-# 🌊 FloodGuard Assam — Backend Service
+# 🌊 FloodPred — Backend Service
 
 FastAPI async backend service powering the FloodGuard Assam disaster monitoring and flood risk forecasting system.
 
