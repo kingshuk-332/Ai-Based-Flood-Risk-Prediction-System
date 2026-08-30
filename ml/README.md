@@ -1,4 +1,4 @@
-# 🤖 FloodGuard Assam — Machine Learning Engine
+# 🤖 FloodPred — Machine Learning Engine
 
 The ML subsystem provides a leakage-free, temporally-validated flood forecasting engine for Assam's 33 districts, trained on high-resolution precipitation, hydrological discharge, atmospheric conditions, and digital elevation data.
 
