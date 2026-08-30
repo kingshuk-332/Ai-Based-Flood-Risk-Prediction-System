@@ -1,6 +1,6 @@
 # 🛠️ Setup & Execution Guide
 
-FloodGuard Assam is engineered as a decoupled, full-stack disaster management and flood forecasting application with three primary components:
+FloodPred is engineered as a decoupled, full-stack disaster management and flood forecasting application with three primary components:
 1. **Frontend (`src/`)**: React 18 + Vite dashboard with Leaflet GIS mapping, dynamic risk charts, explainable AI breakdown, and dark glassmorphic styling.
 2. **Backend API (`backend/`)**: FastAPI server providing asynchronous SQLite database persistence, JWT authentication, live weather/CWC river station proxies, and automated risk scoring.
 3. **Machine Learning Engine (`ml/`)**: Scikit-Learn training and serving pipeline using temporal cross-validation, SMOTE balancing, and HistGradientBoosting on 36 hydrometeorological features.
