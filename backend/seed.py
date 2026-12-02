@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import asyncio
 import json
+import secrets
+import sys
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
@@ -110,6 +112,18 @@ FLOOD_EVENTS_SEED = [
 # ──────────────────────────────────────────────────────────────────────────────
 
 async def seed():
+    cfg = get_settings()
+    env_norm = (cfg.ENVIRONMENT or "development").strip().lower()
+    admin_pw = (cfg.SEED_ADMIN_PASSWORD or "").strip()
+    user_pw = (cfg.SEED_USER_PASSWORD or "").strip()
+
+    if env_norm == "production" and not admin_pw:
+        print(
+            "[ERROR] SEED_ADMIN_PASSWORD must be set when ENVIRONMENT=production.",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+
     print("FloodGuard Assam -- Database Seeder")
     print("=" * 50)
 
@@ -120,12 +134,52 @@ async def seed():
 
     async with AsyncSessionLocal() as db:
         # -- Users --
-        existing = (await db.execute(select(User).where(User.username == "admin"))).scalar_one_or_none()
-        if not existing:
-            db.add(User(username="admin", email="admin@floodguard.in", hashed_password=hash_password("admin123"), role="admin"))
-            db.add(User(username="user", email="user@floodguard.in", hashed_password=hash_password("user123"), role="user"))
+        existing_admin = (
+            await db.execute(select(User).where(User.username == "admin"))
+        ).scalar_one_or_none()
+        seeded_users = 0
+
+        if not existing_admin:
+            generated_admin = False
+            if not admin_pw:
+                admin_pw = secrets.token_urlsafe(16)
+                generated_admin = True
+            db.add(
+                User(
+                    username="admin",
+                    email="admin@floodguard.in",
+                    hashed_password=hash_password(admin_pw),
+                    role="admin",
+                )
+            )
+            seeded_users += 1
+            if generated_admin:
+                print(f"[SEED] Generated one-time password for 'admin': {admin_pw}")
+
+        if env_norm != "production":
+            existing_user = (
+                await db.execute(select(User).where(User.username == "user"))
+            ).scalar_one_or_none()
+            if not existing_user:
+                generated_user = False
+                if not user_pw:
+                    user_pw = secrets.token_urlsafe(16)
+                    generated_user = True
+                db.add(
+                    User(
+                        username="user",
+                        email="user@floodguard.in",
+                        hashed_password=hash_password(user_pw),
+                        role="user",
+                    )
+                )
+                seeded_users += 1
+                if generated_user:
+                    print(f"[SEED] Generated one-time password for 'user': {user_pw}")
+
+        if seeded_users > 0:
             await db.flush()
-            print("[OK] Seeded 2 demo users (admin / user)")
+            print(f"[OK] Seeded {seeded_users} user account(s)")
         else:
             print("[SKIP] Users already exist")
 
@@ -147,9 +201,10 @@ async def seed():
             print(f"[SKIP] All {len(existing_districts)} districts already exist")
 
         # -- CWC Stations from weather.json --
+        raw_dir = Path(cfg.DATABASE_RAW_DIR)
         existing_stations = (await db.execute(select(Station))).scalars().all()
         if not existing_stations:
-            weather_path = DATABASE_RAW / "weather.json"
+            weather_path = raw_dir / "weather.json"
             if weather_path.exists():
                 stations_data = json.loads(weather_path.read_text(encoding="utf-8"))
                 # Map district names from CWC (uppercase) to our slugs

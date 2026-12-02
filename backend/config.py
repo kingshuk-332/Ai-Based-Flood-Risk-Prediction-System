@@ -1,24 +1,31 @@
 """Application configuration loaded from environment variables."""
 from __future__ import annotations
 
-
 import logging
-from pathlib import Path
 from functools import lru_cache
+from pathlib import Path
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 logger = logging.getLogger("config")
-
 
 # Resolve project root (one level above backend/)
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 _DEFAULT_SECRET_KEY = "change-me-in-production-use-a-long-random-string"
+_DEFAULT_FROM_EMAIL = "no-reply@floodguard-assam.gov.in"
 
 
 class Settings(BaseSettings):
     """All configurable knobs, with sensible defaults for local dev."""
+
+    # Runtime environment & security controls
+    ENVIRONMENT: str = "development"
+    TRUSTED_PROXIES: str = ""
+    ALLOW_MOCK_FALLBACK: bool = False
+    SEED_ADMIN_PASSWORD: str = ""
+    SEED_USER_PASSWORD: str = ""
 
     # Database
     DATABASE_URL: str = f"sqlite+aiosqlite:///{PROJECT_ROOT / 'backend' / 'floodguard.db'}"
@@ -43,14 +50,10 @@ class Settings(BaseSettings):
     SMTP_USER: str | None = None
     SMTP_PASSWORD: str | None = None
     SMTP_TLS: bool = True
-    EMAILS_FROM_EMAIL: str = "no-reply@floodguard-assam.gov.in"
+    SMTP_FROM: str = _DEFAULT_FROM_EMAIL
+    EMAILS_FROM_EMAIL: str = _DEFAULT_FROM_EMAIL
     EMAILS_FROM_NAME: str = "FloodGuard Assam"
     FRONTEND_URL: str = "http://localhost:5173"
-
-    # Set ENVIRONMENT=production on the real deployment (Render) so the
-    # default-SECRET_KEY guard below actually fires there, while local dev
-    # (which never sets this) is unaffected.
-    ENVIRONMENT: str = "development"
 
     model_config = SettingsConfigDict(
         env_file=str(PROJECT_ROOT / ".env"),
@@ -58,20 +61,30 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
+    @model_validator(mode="after")
+    def _validate_security_settings(self) -> "Settings":
+        if self.SMTP_FROM != _DEFAULT_FROM_EMAIL and self.EMAILS_FROM_EMAIL == _DEFAULT_FROM_EMAIL:
+            self.EMAILS_FROM_EMAIL = self.SMTP_FROM
+
+        env_norm = (self.ENVIRONMENT or "development").strip().lower()
+        is_default = self.SECRET_KEY == _DEFAULT_SECRET_KEY
+        is_short = len(self.SECRET_KEY) < 32
+
+        if is_default or is_short:
+            if env_norm != "development":
+                raise ValueError(
+                    "SECRET_KEY must not be the default value and must be at least "
+                    "32 characters when ENVIRONMENT is not 'development'."
+                )
+            logger.warning(
+                "Insecure SECRET_KEY configured in development mode (default=%s, length=%d; "
+                "minimum 32 characters required outside development).",
+                is_default,
+                len(self.SECRET_KEY),
+            )
+        return self
+
 
 @lru_cache()
 def get_settings() -> Settings:
-    settings = Settings()
-    if settings.ENVIRONMENT == "production" and settings.SECRET_KEY == _DEFAULT_SECRET_KEY:
-        # Refuse to boot rather than silently issuing JWTs anyone can forge
-        # with the well-known default key. Set a real SECRET_KEY env var
-        # before deploying (render.yaml does this via generateValue).
-        raise RuntimeError(
-            "SECRET_KEY is still the default value. Set a real SECRET_KEY "
-            "environment variable before running with ENVIRONMENT=production."
-        )
-    if settings.SECRET_KEY == _DEFAULT_SECRET_KEY:
-        logger.warning(
-            "Using the default SECRET_KEY — fine for local dev, but never deploy with this."
-        )
-    return settings
+    return Settings()

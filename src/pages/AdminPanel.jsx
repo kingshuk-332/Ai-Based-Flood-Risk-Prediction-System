@@ -8,8 +8,8 @@ import { useAuth, listAccounts, removeAccount } from '@/context/AuthContext.jsx'
 import { districts as districtSeed } from '@/data/dummyData.js'
 import { useLanguage } from '@/context/LanguageContext.jsx'
 import api from '@/services/api.js'
+import { USE_BACKEND } from '@/lib/runtimeConfig.js'
 
-const USE_BACKEND = import.meta.env.VITE_USE_BACKEND === 'true'
 const RISK_LEVELS = ['safe', 'moderate', 'high', 'extreme']
 
 export default function AdminPanel() {

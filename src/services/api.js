@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { API_BASE_URL, IS_DEMO_MODE } from '@/lib/runtimeConfig.js'
 import {
   districts,
   overviewStats,
@@ -17,9 +18,9 @@ import {
 } from '@/data/dummyData.js'
 
 // Base client, ready for a Flask/FastAPI backend.
-// Set VITE_API_BASE_URL in a .env file to point at the real API.
+// Set VITE_API_URL or VITE_API_BASE_URL in a .env file to point at the real API.
 export const apiClient = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
+  baseURL: API_BASE_URL,
   timeout: 10000,
 })
 
@@ -64,12 +65,11 @@ apiClient.interceptors.response.use(
   }
 )
 
-// Toggle this to false once the backend endpoints below are live.
-// When the backend is running, set USE_DUMMY_DATA = false to hit real APIs.
-const USE_DUMMY_DATA = !(import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_USE_BACKEND === 'true')
+// Explicit demo mode: defaults to real backend unless VITE_USE_BACKEND === 'false'.
+const USE_DUMMY_DATA = IS_DEMO_MODE
 // Lets the prediction screen call FastAPI without requiring the rest of the
 // dashboard endpoints to be implemented yet.
-const USE_ML_API = import.meta.env.VITE_USE_ML_API === 'true'
+const USE_ML_API = import.meta.env.VITE_USE_ML_API !== 'false' && !IS_DEMO_MODE
 
 const delay = (data, ms = 400) =>
   new Promise((resolve) => setTimeout(() => resolve(data), ms))

@@ -13,6 +13,7 @@ import LiveIndicator from '@/components/common/LiveIndicator.jsx'
 import { districts as fallbackDistricts } from '@/data/dummyData.js'
 import api from '@/services/api.js'
 import { getFloodNews } from '@/services/newsApi.js'
+import { IS_DEMO_MODE } from '@/lib/runtimeConfig.js'
 
 function formatTimeAgo(isoString) {
   if (!isoString) return 'Just now'
@@ -229,10 +230,17 @@ export default function Navbar({ theme = 'dark', setTheme }) {
             </span>
             <span className="text-lg">Flood<span className="text-eco-primary">Pred</span></span>
           </Link>
-          <div className="hidden xl:flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs text-emerald-400 font-medium font-sans">
-            <LiveIndicator color="green" />
-            <span>Live Telemetry</span>
-          </div>
+          {IS_DEMO_MODE ? (
+            <div className="hidden xl:flex items-center gap-1.5 rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-1 text-xs text-amber-300 font-bold font-sans">
+              <AlertTriangle className="h-3.5 w-3.5 text-amber-400" />
+              <span>DEMO MODE</span>
+            </div>
+          ) : (
+            <div className="hidden xl:flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs text-emerald-400 font-medium font-sans">
+              <LiveIndicator color="green" />
+              <span>Live Telemetry</span>
+            </div>
+          )}
         </div>
 
         {/* Center District Search Bar */}

@@ -4,6 +4,7 @@ import { motion } from 'framer-motion'
 import { Waves, LogIn, Loader2, Eye, EyeOff } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext.jsx'
 import { useLanguage } from '@/context/LanguageContext.jsx'
+import { IS_DEMO_MODE } from '@/lib/runtimeConfig.js'
 
 export default function Login() {
   const { login, loading } = useAuth()
@@ -89,9 +90,15 @@ export default function Login() {
           </button>
         </form>
 
-        {import.meta.env.DEV && (
+        {IS_DEMO_MODE && (
+          <div className="mb-4 rounded-xl border border-amber-500/40 bg-amber-500/15 px-3 py-2 text-center text-[11px] font-bold text-amber-300">
+            DEMO MODE ACTIVE (VITE_USE_BACKEND=false)
+          </div>
+        )}
+
+        {import.meta.env.DEV && IS_DEMO_MODE && (
           <p className="mt-5 text-center text-[10px] font-mono text-eco-muted border-t border-eco-border/60 pt-3">
-            Demo credentials: <code className="text-eco-primary">admin / admin123</code> or <code className="text-eco-primary">user / user123</code>
+            Dev demo credentials: <code className="text-eco-primary">admin / admin123</code> or <code className="text-eco-primary">user / user123</code>
           </p>
         )}
 

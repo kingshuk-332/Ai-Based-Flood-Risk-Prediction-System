@@ -1,23 +1,27 @@
 import { createContext, useContext, useEffect, useState, useCallback } from 'react'
 import api from '@/services/api.js'
+import { USE_BACKEND } from '@/lib/runtimeConfig.js'
 
 const AuthContext = createContext(null)
 const STORAGE_KEY = 'floodguard_auth'
 
-// Fallback demo accounts — only used when VITE_USE_BACKEND=false (no real API).
-// This is the single source of truth for demo users; AdminPanel reads from
-// here via listAccounts() so the user list is never out of sync with login.
-let DUMMY_ACCOUNTS = [
-  { username: 'admin', password: 'admin123', user: { id: 1, username: 'admin', email: 'admin@aiflood.assam.gov.in', role: 'admin' } },
-  { username: 'user', password: 'user123', user: { id: 2, username: 'user', email: 'user@aiflood.assam.gov.in', role: 'user' } },
-]
+// Fallback demo accounts — guarded behind import.meta.env.DEV so production
+// builds (`npx vite build`) never bundle hardcoded demo credentials.
+let DUMMY_ACCOUNTS = import.meta.env.DEV
+  ? [
+      { username: 'admin', password: 'admin123', user: { id: 1, username: 'admin', email: 'admin@aiflood.assam.gov.in', role: 'admin' } },
+      { username: 'user', password: 'user123', user: { id: 2, username: 'user', email: 'user@aiflood.assam.gov.in', role: 'user' } },
+    ]
+  : []
 
 export function listAccounts() {
-  return DUMMY_ACCOUNTS.map((a) => a.user)
+  return import.meta.env.DEV ? DUMMY_ACCOUNTS.map((a) => a.user) : []
 }
 
 export function removeAccount(id) {
-  DUMMY_ACCOUNTS = DUMMY_ACCOUNTS.filter((a) => a.user.id !== id)
+  if (import.meta.env.DEV) {
+    DUMMY_ACCOUNTS = DUMMY_ACCOUNTS.filter((a) => a.user.id !== id)
+  }
 }
 
 // FastAPI's 422 validation errors return `detail` as an array of
@@ -34,8 +38,6 @@ function extractErrorMessage(detailOrErr, fallback) {
   if (detailOrErr instanceof Error && detailOrErr.message) return detailOrErr.message
   return fallback
 }
-
-const USE_BACKEND = import.meta.env.VITE_USE_BACKEND === 'true'
 
 function readStoredAuth() {
   try {
@@ -68,7 +70,10 @@ export function AuthProvider({ children }) {
         setAuth({ token: data.token, user: data.user })
         return data.user
       }
-      // Demo mode — validate against bundled accounts.
+      if (!import.meta.env.DEV) {
+        throw new Error('Demo authentication is disabled in production builds.')
+      }
+      // Demo mode — validate against dev-only accounts.
       await new Promise((r) => setTimeout(r, 500))
       const match = DUMMY_ACCOUNTS.find((a) => a.username === username && a.password === password)
       if (!match) throw new Error('Invalid username or password')
@@ -91,6 +96,9 @@ export function AuthProvider({ children }) {
         const data = await api.register({ username, email, password })
         setAuth({ token: data.token, user: data.user })
         return data.user
+      }
+      if (!import.meta.env.DEV) {
+        throw new Error('Demo registration is disabled in production builds.')
       }
       await new Promise((r) => setTimeout(r, 500))
       if (DUMMY_ACCOUNTS.some((a) => a.username === username)) {
@@ -117,6 +125,9 @@ export function AuthProvider({ children }) {
         throw new Error(extractErrorMessage(err, 'Something went wrong'))
       }
     }
+    if (!import.meta.env.DEV) {
+      throw new Error('Demo password reset is disabled in production builds.')
+    }
     // Demo mode — there's no email service, so just confirm the account exists
     // and hand back a fake token the demo reset page can use directly.
     await new Promise((r) => setTimeout(r, 400))
@@ -134,6 +145,9 @@ export function AuthProvider({ children }) {
       } catch (err) {
         throw new Error(extractErrorMessage(err, 'Reset failed — the link may have expired'))
       }
+    }
+    if (!import.meta.env.DEV) {
+      throw new Error('Demo password reset is disabled in production builds.')
     }
     await new Promise((r) => setTimeout(r, 400))
     const username = token.replace('demo-reset-', '')
