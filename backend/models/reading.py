@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from sqlalchemy import Integer, Float, String, DateTime, ForeignKey
+from sqlalchemy import DateTime, Float, ForeignKey, Index, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from backend.database import Base
@@ -11,6 +11,10 @@ from backend.database import Base
 
 class WaterLevelReading(Base):
     __tablename__ = "water_level_readings"
+    __table_args__ = (
+        Index("ix_water_level_readings_timestamp", "timestamp"),
+        Index("ix_water_level_readings_station_id_timestamp", "station_id", "timestamp"),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     station_id: Mapped[int] = mapped_column(Integer, ForeignKey("stations.id"), nullable=False, index=True)

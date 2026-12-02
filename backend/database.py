@@ -46,13 +46,28 @@ class Base(DeclarativeBase):
 
 
 async def run_startup_migrations_conn(conn: AsyncConnection) -> None:
-    """Idempotent schema migrations executed on an active SQLAlchemy connection."""
+    """Idempotent schema and index migrations executed on an active connection."""
     dialect_name = conn.dialect.name
     if dialect_name == "sqlite":
         res = await conn.execute(text("PRAGMA table_info(users)"))
         columns = {row[1] for row in res.fetchall()}
         if columns and "password_changed_at" not in columns:
             await conn.execute(text("ALTER TABLE users ADD COLUMN password_changed_at DATETIME"))
+
+        readings_res = await conn.execute(text("PRAGMA table_info(water_level_readings)"))
+        if readings_res.fetchall():
+            await conn.execute(
+                text(
+                    "CREATE INDEX IF NOT EXISTS ix_water_level_readings_timestamp "
+                    "ON water_level_readings (timestamp)"
+                )
+            )
+            await conn.execute(
+                text(
+                    "CREATE INDEX IF NOT EXISTS ix_water_level_readings_station_id_timestamp "
+                    "ON water_level_readings (station_id, timestamp)"
+                )
+            )
 
 
 async def run_startup_migrations(target_engine: AsyncEngine | None = None) -> None:
