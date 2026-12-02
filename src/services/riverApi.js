@@ -65,7 +65,10 @@ export async function getRiverDischarge(station) {
     const daily = data.daily
 
     if (!daily || !daily.river_discharge) {
-      return createFallbackData(station)
+      return createFallbackData(
+        station,
+        'Open-Meteo Flood API response missing daily river_discharge series'
+      )
     }
 
     const dischargeData = daily.time.map((time, i) => ({
@@ -102,8 +105,11 @@ export async function getRiverDischarge(station) {
 
     setCache(cacheKey, result)
     return result
-  } catch {
-    return createFallbackData(station)
+  } catch (err) {
+    return createFallbackData(
+      station,
+      `Live river discharge feed unreachable (${err?.message || 'network error'})`
+    )
   }
 }
 
@@ -127,8 +133,8 @@ function getStationStatus(discharge, station) {
   return 'normal'
 }
 
-function createFallbackData(station) {
-  // Generate plausible demo data when API is unreachable
+function createFallbackData(station, reason = 'Live river discharge unavailable — displaying benchmark fallback') {
+  // Generate plausible fallback data when API is unreachable — explicitly marked isLive: false
   const baseDischarge = 2000 + Math.random() * 5000
   const history = Array.from({ length: 10 }, (_, i) => ({
     date: new Date(Date.now() - (9 - i) * 86400000).toISOString().split('T')[0],
@@ -143,6 +149,7 @@ function createFallbackData(station) {
     lastUpdated: new Date().toISOString(),
     status: 'normal',
     isLive: false,
+    reason,
   }
 }
 

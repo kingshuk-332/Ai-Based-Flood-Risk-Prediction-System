@@ -37,6 +37,8 @@ from backend.schemas.predict import (
     PredictionRequest as _BasePredictionRequest,
     PredictionResponse as _BasePredictionResponse,
 )
+from backend.services.live_river import clear_river_cache
+from backend.services.live_weather import clear_weather_cache
 from ml.artifact import ArtifactValidationError, load_artifact
 from ml.district import UnknownDistrictError, normalize_district
 
@@ -800,6 +802,80 @@ async def predict(item: PredictionRequest, request: Request):
     )
 
 
+LIVE_TELEMETRY_TTL_SECONDS = 300  # 5-minute per-district TTL cache
+_TELEMETRY_HTTP_TRANSPORT: httpx.AsyncBaseTransport | None = None
+_live_telemetry_cache: dict[str, tuple[float, dict]] = {}
+
+
+def clear_live_telemetry_cache() -> None:
+    """Clear per-district live telemetry cache and underlying weather/river caches (for tests)."""
+    _live_telemetry_cache.clear()
+    clear_weather_cache()
+    clear_river_cache()
+
+
+def _strict_float(value: object, field_name: str) -> float:
+    if value is None or isinstance(value, bool) or not isinstance(value, (int, float, str)):
+        raise ValueError(f"Expected numeric value for '{field_name}', got {type(value).__name__}.")
+    return float(value)
+
+
+def _parse_live_telemetry_payloads(w_data: object, r_data: object) -> tuple[float, float, float, float, float, float]:
+    """Validate Open-Meteo Weather and Flood JSON payloads, raising KeyError/ValueError on bad shapes."""
+    if not isinstance(w_data, dict):
+        raise ValueError("Weather upstream payload must be a JSON object.")
+    if not isinstance(r_data, dict):
+        raise ValueError("Flood upstream payload must be a JSON object.")
+
+    if "current" not in w_data or "daily" not in w_data:
+        raise KeyError("Weather payload missing required 'current' or 'daily' sections.")
+    curr = w_data["current"]
+    w_daily = w_data["daily"]
+    if not isinstance(curr, dict) or not isinstance(w_daily, dict):
+        raise ValueError("Weather 'current' and 'daily' sections must be JSON objects.")
+
+    daily_precip = w_daily.get("precipitation_sum")
+    if not isinstance(daily_precip, list) or len(daily_precip) == 0:
+        raise ValueError("Weather 'daily.precipitation_sum' must be a non-empty list.")
+    today_rain = _strict_float(daily_precip[0], "daily.precipitation_sum[0]")
+    tomorrow_rain = (
+        _strict_float(daily_precip[1], "daily.precipitation_sum[1]")
+        if len(daily_precip) > 1 and daily_precip[1] is not None
+        else today_rain
+    )
+
+    temp = _strict_float(curr["temperature_2m"], "current.temperature_2m")
+    hum = _strict_float(curr["relative_humidity_2m"], "current.relative_humidity_2m")
+
+    hourly = w_data.get("hourly")
+    if hourly is not None and not isinstance(hourly, dict):
+        raise ValueError("Weather 'hourly' section must be a JSON object when present.")
+    soil_hourly = (hourly or {}).get("soil_moisture_0_to_1cm")
+    if soil_hourly is not None and not isinstance(soil_hourly, list):
+        raise ValueError("Weather 'hourly.soil_moisture_0_to_1cm' must be a list.")
+    soil_pct = (
+        round(_strict_float(soil_hourly[0], "hourly.soil_moisture_0_to_1cm[0]") * 100.0, 1)
+        if soil_hourly and soil_hourly[0] is not None
+        else 45.0
+    )
+
+    if "daily" not in r_data:
+        raise KeyError("Flood payload missing required 'daily' section.")
+    r_daily = r_data["daily"]
+    if not isinstance(r_daily, dict) or "river_discharge" not in r_daily:
+        raise KeyError("Flood payload missing required 'daily.river_discharge' array.")
+    daily_dis = r_daily["river_discharge"]
+    if not isinstance(daily_dis, list) or len(daily_dis) == 0:
+        raise ValueError("Flood 'daily.river_discharge' must be a non-empty list.")
+    discharge = (
+        round(_strict_float(daily_dis[0], "daily.river_discharge[0]"), 1)
+        if daily_dis[0] is not None
+        else 500.0
+    )
+
+    return today_rain, tomorrow_rain, discharge, temp, hum, soil_pct
+
+
 @router.get("/predict/live/{district_id}")
 async def get_district_live_telemetry(
     district_id: str,
@@ -807,76 +883,86 @@ async def get_district_live_telemetry(
     db: AsyncSession = Depends(get_db),
 ):
     """Fetch real-time live weather, 24h precipitation forecast, river discharge, and soil moisture
-    for a specific district directly from Open-Meteo live streams."""
+    for a known Assam district with 5-minute TTL caching and explicit fallback reporting."""
     _enforce_predict_rate_limit(request, "predict_live", PREDICT_LIVE_MAX_REQUESTS)
+
     stmt = select(District).where(District.id == district_id)
     district = (await db.execute(stmt)).scalar_one_or_none()
+    if district is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"District '{district_id}' not found.",
+        )
 
-    lat = district.lat if district else 26.1445
-    lng = district.lng if district else 91.7362
+    now = time.monotonic()
+    cached = _live_telemetry_cache.get(district.id)
+    if cached is not None and (now - cached[0]) < LIVE_TELEMETRY_TTL_SECONDS:
+        return dict(cached[1])
+
+    w_url = "https://api.open-meteo.com/v1/forecast"
+    w_params = {
+        "latitude": district.lat,
+        "longitude": district.lng,
+        "current": "temperature_2m,relative_humidity_2m,precipitation,weather_code",
+        "daily": "precipitation_sum",
+        "hourly": "soil_moisture_0_to_1cm",
+        "timezone": "Asia/Kolkata",
+        "forecast_days": 2,
+    }
+    r_url = "https://flood-api.open-meteo.com/v1/flood"
+    r_params = {
+        "latitude": district.lat,
+        "longitude": district.lng,
+        "daily": "river_discharge",
+        "forecast_days": 1,
+    }
 
     try:
-        w_url = "https://api.open-meteo.com/v1/forecast"
-        w_params = {
-            "latitude": lat,
-            "longitude": lng,
-            "current": "temperature_2m,relative_humidity_2m,precipitation,weather_code",
-            "daily": "precipitation_sum",
-            "hourly": "soil_moisture_0_to_1cm",
-            "timezone": "Asia/Kolkata",
-            "forecast_days": 2,
-        }
-        r_url = "https://flood-api.open-meteo.com/v1/flood"
-        r_params = {
-            "latitude": lat,
-            "longitude": lng,
-            "daily": "river_discharge",
-            "forecast_days": 1,
-        }
-        async with httpx.AsyncClient(timeout=10.0, headers={"User-Agent": "FloodGuard-Assam/1.0"}) as client:
-            w_task = client.get(w_url, params=w_params)
-            r_task = client.get(r_url, params=r_params)
-            w_resp, r_resp = await asyncio.gather(w_task, r_task)
+        async with httpx.AsyncClient(
+            timeout=10.0,
+            headers={"User-Agent": "FloodPred/1.0"},
+            transport=_TELEMETRY_HTTP_TRANSPORT,
+        ) as client:
+            w_resp, r_resp = await asyncio.gather(
+                client.get(w_url, params=w_params),
+                client.get(r_url, params=r_params),
+            )
+            w_resp.raise_for_status()
+            r_resp.raise_for_status()
             w_data = w_resp.json()
             r_data = r_resp.json()
 
-            daily_precip = w_data.get("daily", {}).get("precipitation_sum") or [0.0, 0.0]
-            today_rain = float(daily_precip[0]) if len(daily_precip) > 0 and daily_precip[0] is not None else 0.0
-            tomorrow_rain = float(daily_precip[1]) if len(daily_precip) > 1 and daily_precip[1] is not None else today_rain
-
-            curr = w_data.get("current") or {}
-            temp = float(curr.get("temperature_2m") or 28.0)
-            hum = float(curr.get("relative_humidity_2m") or 85.0)
-
-            soil_hourly = w_data.get("hourly", {}).get("soil_moisture_0_to_1cm") or []
-            soil_pct = round(float(soil_hourly[0]) * 100, 1) if soil_hourly and soil_hourly[0] is not None else 45.0
-
-            daily_dis = r_data.get("daily", {}).get("river_discharge") or []
-            discharge = round(float(daily_dis[0]), 1) if daily_dis and daily_dis[0] is not None else 500.0
-
-            return {
-                "district": district_id,
-                "districtName": district.name if district else district_id.capitalize(),
-                "rainfall": round(today_rain, 1),
-                "forecastRainfall": round(tomorrow_rain, 1),
-                "riverLevel": discharge,
-                "temperature": round(temp, 1),
-                "humidity": round(hum, 1),
-                "soilMoisture": soil_pct,
-                "isLive": True,
-                "source": "Open-Meteo Live Streams (Weather & Flood APIs)",
-            }
-    except Exception as exc:
-        logger.warning("Failed to fetch live telemetry for %s: %s", district_id, exc)
+        today_rain, tomorrow_rain, discharge, temp, hum, soil_pct = _parse_live_telemetry_payloads(w_data, r_data)
+        live_payload = {
+            "district": district.id,
+            "districtName": district.name,
+            "rainfall": round(today_rain, 1),
+            "forecastRainfall": round(tomorrow_rain, 1),
+            "riverDischargeM3s": discharge,
+            "riverLevel": discharge,
+            "temperature": round(temp, 1),
+            "humidity": round(hum, 1),
+            "soilMoisture": soil_pct,
+            "isLive": True,
+            "reason": None,
+            "source": "Open-Meteo Live Streams (Weather & Flood APIs)",
+        }
+        _live_telemetry_cache[district.id] = (time.monotonic(), live_payload)
+        return dict(live_payload)
+    except (httpx.HTTPError, ValueError, KeyError) as exc:
+        reason = f"{type(exc).__name__}: {exc}"
+        logger.warning("Failed to fetch live telemetry for %s: %s", district.id, reason)
         return {
-            "district": district_id,
-            "districtName": district.name if district else district_id.capitalize(),
+            "district": district.id,
+            "districtName": district.name,
             "rainfall": 20.0,
             "forecastRainfall": 25.0,
+            "riverDischargeM3s": 1200.0,
             "riverLevel": 1200.0,
             "temperature": 28.0,
             "humidity": 80.0,
             "soilMoisture": 45.0,
             "isLive": False,
+            "reason": reason,
             "source": "Historical Seasonal Baseline",
         }

@@ -44,11 +44,17 @@ export default function PredictionPanel() {
   const [form, setForm] = useState(initialForm)
   const [loading, setLoading] = useState(false)
   const [fetchingLive, setFetchingLive] = useState(false)
+  const [telemetryMeta, setTelemetryMeta] = useState(null)
   const [result, setResult] = useState(null)
   const [error, setError] = useState(null)
   const toast = useToast()
 
-  const update = (key, value) => setForm((f) => ({ ...f, [key]: value }))
+  const update = (key, value) => {
+    if (key === 'district') {
+      setTelemetryMeta(null)
+    }
+    setForm((f) => ({ ...f, [key]: value }))
+  }
 
   const handleFetchLive = async () => {
     setFetchingLive(true)
@@ -64,7 +70,20 @@ export default function PredictionPanel() {
           data.riverDischargeM3s ?? data.riverLevel ?? prev.riverDischargeM3s,
         soilMoisture: data.soilMoisture ?? prev.soilMoisture,
       }))
-      toast?.showToast('District telemetry loaded into inputs', 'success')
+      const liveFlag = data.isLive !== false
+      setTelemetryMeta({
+        isLive: liveFlag,
+        reason: data.reason || null,
+        source: data.source || (liveFlag ? 'Open-Meteo Live Streams' : 'Historical Seasonal Baseline'),
+      })
+      if (liveFlag) {
+        toast?.showToast('Live district telemetry synced', 'success')
+      } else {
+        toast?.showToast(
+          `NOT LIVE / Fallback telemetry loaded${data.reason ? `: ${data.reason}` : ''}`,
+          'warning'
+        )
+      }
     } catch {
       toast?.showToast('Failed to sync live district telemetry', 'error')
     } finally {
@@ -96,6 +115,7 @@ export default function PredictionPanel() {
 
   const handleReset = () => {
     setForm(initialForm)
+    setTelemetryMeta(null)
     setResult(null)
     setError(null)
   }
@@ -125,6 +145,34 @@ export default function PredictionPanel() {
             ))}
           </select>
         </div>
+
+        {telemetryMeta && telemetryMeta.isLive === false && (
+          <div
+            role="alert"
+            className="rounded-xl border border-amber-500/40 bg-amber-500/15 p-3 text-xs text-amber-300 space-y-1"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 font-bold uppercase tracking-wide text-amber-300">
+                <AlertCircle className="h-4 w-4 shrink-0 text-amber-400" />
+                <span>NOT LIVE / Fallback Telemetry</span>
+              </span>
+              <span className="rounded-full border border-amber-500/40 bg-amber-500/20 px-2 py-0.5 font-mono text-[10px] font-bold">
+                isLive: false
+              </span>
+            </div>
+            <p className="text-[11px] text-amber-200/90 leading-relaxed">
+              Source: {telemetryMeta.source}.
+              {telemetryMeta.reason ? ` Reason: ${telemetryMeta.reason}` : ' Upstream live sensors were unreachable; baseline values were populated.'}
+            </p>
+          </div>
+        )}
+
+        {telemetryMeta && telemetryMeta.isLive === true && (
+          <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-[11px] text-emerald-300 font-mono">
+            <span>LIVE TELEMETRY SYNCED</span>
+            <span className="text-emerald-400/90">{telemetryMeta.source}</span>
+          </div>
+        )}
 
         <div className="grid gap-5 sm:grid-cols-2 pt-1">
           {FIELDS.map((f) => {

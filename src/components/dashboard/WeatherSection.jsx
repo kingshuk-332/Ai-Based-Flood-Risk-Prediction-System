@@ -27,10 +27,11 @@ export default function WeatherSection() {
       .then((data) => {
         if (cancelled) return
         setWeather(data)
-        setIsLive(true)
+        setIsLive(data?.isLive !== false)
       })
       .catch(() => {
         if (cancelled) return
+        setIsLive(false)
         setError(true)
       })
     return () => {
@@ -43,9 +44,12 @@ export default function WeatherSection() {
       <div className="mb-4 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <h3 className="font-semibold text-slate-800 dark:text-white">Live Weather</h3>
-          {error && (
-            <span className="flex items-center gap-1 text-xs text-slate-400" title="Live weather unavailable — showing last known values">
-              <AlertCircle className="h-3 w-3" /> offline
+          {(!isLive || error || weather?.isLive === false) && (
+            <span
+              className="flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-xs font-bold text-amber-400"
+              title={weather?.reason || 'Live weather unavailable — showing fallback values'}
+            >
+              <AlertCircle className="h-3 w-3" /> NOT LIVE / Fallback
             </span>
           )}
         </div>
@@ -64,7 +68,13 @@ export default function WeatherSection() {
           </div>
         ))}
       </div>
-      {isLive && <p className="mt-3 text-[11px] text-slate-400">Live data via Open-Meteo</p>}
+      {isLive && weather?.isLive !== false ? (
+        <p className="mt-3 text-[11px] text-slate-400">Live data via Open-Meteo</p>
+      ) : (
+        <p className="mt-3 text-[11px] text-amber-400">
+          NOT LIVE / Fallback: {weather?.reason || 'Upstream weather provider unreachable; displaying cached baseline.'}
+        </p>
+      )}
     </GlassCard>
   )
 }

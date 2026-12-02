@@ -78,6 +78,21 @@ export default function RiverWaterLevel() {
         </button>
       </div>
 
+      {!loading && stations.some((st) => st.isLive === false) && (
+        <div
+          role="alert"
+          className="rounded-xl border border-amber-500/40 bg-amber-500/15 px-3.5 py-2.5 text-xs text-amber-300 flex flex-wrap items-center justify-between gap-2"
+        >
+          <span className="font-bold flex items-center gap-1.5">
+            <AlertTriangle className="h-4 w-4 text-amber-400 shrink-0" />
+            <span>NOT LIVE / Fallback Telemetry Active on one or more river stations</span>
+          </span>
+          <span className="font-mono text-[11px] text-amber-200/90">
+            {stations.find((st) => st.isLive === false)?.reason || 'Upstream feed unreachable'}
+          </span>
+        </div>
+      )}
+
       {loading ? (
         <div className="grid gap-4 sm:grid-cols-2">
           {Array.from({ length: 4 }).map((_, i) => (
@@ -144,9 +159,18 @@ export default function RiverWaterLevel() {
                 </div>
               </div>
 
-              <div className="mt-1 flex items-center justify-between text-[10px] font-mono text-eco-muted border-t border-eco-border/50 pt-2">
+              <div className="mt-1 flex flex-wrap items-center justify-between gap-1 text-[10px] font-mono text-eco-muted border-t border-eco-border/50 pt-2">
                 <span>Trend: <strong className="capitalize text-eco-text">{st.trend}</strong></span>
-                <span>{st.isLive ? 'Open-Meteo Discharge & CWC Mark' : 'Station Benchmark Stage'}</span>
+                {st.isLive === false ? (
+                  <span
+                    title={st.reason || 'Fallback station telemetry'}
+                    className="rounded-full border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 font-bold text-amber-300"
+                  >
+                    NOT LIVE / Fallback{st.reason ? ` — ${st.reason}` : ''}
+                  </span>
+                ) : (
+                  <span className="text-emerald-400">LIVE · Open-Meteo Discharge (m³/s)</span>
+                )}
               </div>
 
             </div>
