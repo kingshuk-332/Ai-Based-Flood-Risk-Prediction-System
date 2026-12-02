@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 
-const STORAGE_KEY = 'floodguard_language'
+const STORAGE_KEY = 'floodpred_language'
+const LEGACY_STORAGE_KEY = 'floodguard_language'
 
 // Real translations for the core, app-wide UI chrome (nav, sidebar, common
 // buttons/labels). Page body content stays in English for now — translating
@@ -154,7 +155,17 @@ export function t(key, language) {
 const LanguageContext = createContext(null)
 
 export function LanguageProvider({ children }) {
-  const [language, setLanguage] = useState(() => localStorage.getItem(STORAGE_KEY) || 'English')
+  const [language, setLanguage] = useState(() => {
+    const current = localStorage.getItem(STORAGE_KEY)
+    if (current) return current
+    const legacy = localStorage.getItem(LEGACY_STORAGE_KEY)
+    if (legacy) {
+      localStorage.setItem(STORAGE_KEY, legacy)
+      localStorage.removeItem(LEGACY_STORAGE_KEY)
+      return legacy
+    }
+    return 'English'
+  })
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, language)

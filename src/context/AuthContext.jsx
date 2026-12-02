@@ -3,7 +3,8 @@ import api from '@/services/api.js'
 import { USE_BACKEND } from '@/lib/runtimeConfig.js'
 
 const AuthContext = createContext(null)
-const STORAGE_KEY = 'floodguard_auth'
+const STORAGE_KEY = 'floodpred_auth'
+const LEGACY_STORAGE_KEY = 'floodguard_auth'
 
 // Fallback demo accounts — guarded behind import.meta.env.DEV so production
 // builds (`npx vite build`) never bundle hardcoded demo credentials.
@@ -42,7 +43,19 @@ function extractErrorMessage(detailOrErr, fallback) {
 function readStoredAuth() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    return raw ? JSON.parse(raw) : null
+    if (raw) {
+      return JSON.parse(raw)
+    }
+    // One-time automatic migration from legacy 'floodguard_auth' key so existing
+    // signed-in browser sessions continue seamlessly after the FloodPred rename.
+    const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY)
+    if (legacyRaw) {
+      const parsed = JSON.parse(legacyRaw)
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed))
+      localStorage.removeItem(LEGACY_STORAGE_KEY)
+      return parsed
+    }
+    return null
   } catch {
     return null
   }
@@ -56,8 +69,10 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     if (auth) {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(auth))
+      localStorage.removeItem(LEGACY_STORAGE_KEY)
     } else {
       localStorage.removeItem(STORAGE_KEY)
+      localStorage.removeItem(LEGACY_STORAGE_KEY)
     }
   }, [auth])
 

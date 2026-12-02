@@ -1,4 +1,4 @@
-"""FloodGuard Assam — FastAPI application entry point.
+"""FloodPred Assam — FastAPI application entry point.
 
 Registers all API routers under /api and configures CORS for the React frontend.
 Run with:
@@ -44,7 +44,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="FloodGuard Assam API",
+    title="FloodPred Assam API",
     version="1.0.0",
     description="Backend API for the AI-Based Flood Risk Prediction & Early Warning System for Assam",
     lifespan=lifespan,

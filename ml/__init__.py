@@ -1,1 +1,1 @@
-"""FloodGuard Assam ML pipeline and prediction API."""
+"""FloodPred Assam ML pipeline and prediction API."""

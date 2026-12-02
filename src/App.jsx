@@ -38,9 +38,17 @@ function RouteLoader() {
 
 export default function App() {
   // Themes: 'eco-teal' | 'ocean-navy' | 'cyber-matrix'
-  const [theme, setTheme] = useState(
-    () => localStorage.getItem('floodguard_theme') || 'eco-teal'
-  )
+  const [theme, setTheme] = useState(() => {
+    const current = localStorage.getItem('floodpred_theme')
+    if (current) return current
+    const legacy = localStorage.getItem('floodguard_theme')
+    if (legacy) {
+      localStorage.setItem('floodpred_theme', legacy)
+      localStorage.removeItem('floodguard_theme')
+      return legacy
+    }
+    return 'eco-teal'
+  })
 
   useEffect(() => {
     document.documentElement.classList.remove('dark', 'theme-eco-teal', 'theme-ocean-navy', 'theme-cyber-matrix', 'light', 'high-contrast')
@@ -55,7 +63,7 @@ export default function App() {
       document.documentElement.classList.add('theme-eco-teal')
     }
 
-    localStorage.setItem('floodguard_theme', theme)
+    localStorage.setItem('floodpred_theme', theme)
   }, [theme])
 
   return (

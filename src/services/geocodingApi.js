@@ -31,7 +31,7 @@ async function rateLimitedFetch(url) {
   lastRequestTime = Date.now()
 
   const res = await fetch(url, {
-    headers: { 'Accept-Language': 'en', 'User-Agent': 'FloodGuard-Assam/1.0' },
+    headers: { 'Accept-Language': 'en', 'User-Agent': 'FloodPred-Assam/1.0' },
   })
   if (!res.ok) throw new Error(`HTTP ${res.status}`)
   return res.json()

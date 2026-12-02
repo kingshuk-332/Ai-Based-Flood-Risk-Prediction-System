@@ -46,7 +46,15 @@ export default function Navbar({ theme = 'dark', setTheme }) {
   const [liveNews, setLiveNews] = useState([])
   const [readAlertIds, setReadAlertIds] = useState(() => {
     try {
-      return JSON.parse(localStorage.getItem('floodguard_read_alerts') || '[]')
+      const current = localStorage.getItem('floodpred_read_alerts')
+      if (current) return JSON.parse(current)
+      const legacy = localStorage.getItem('floodguard_read_alerts')
+      if (legacy) {
+        localStorage.setItem('floodpred_read_alerts', legacy)
+        localStorage.removeItem('floodguard_read_alerts')
+        return JSON.parse(legacy)
+      }
+      return []
     } catch {
       return []
     }
@@ -96,7 +104,7 @@ export default function Navbar({ theme = 'dark', setTheme }) {
             freshAlerts.forEach((a) => {
               setReadAlertIds((prev) => {
                 const updated = prev.filter((id) => id !== String(a.id))
-                localStorage.setItem('floodguard_read_alerts', JSON.stringify(updated))
+                localStorage.setItem('floodpred_read_alerts', JSON.stringify(updated))
                 return updated
               })
             })
@@ -135,7 +143,7 @@ export default function Navbar({ theme = 'dark', setTheme }) {
       const allCurrentIds = liveAlerts.map((a) => String(a.id))
       setReadAlertIds((prev) => {
         const combined = Array.from(new Set([...prev, ...allCurrentIds]))
-        localStorage.setItem('floodguard_read_alerts', JSON.stringify(combined))
+        localStorage.setItem('floodpred_read_alerts', JSON.stringify(combined))
         return combined
       })
     }
@@ -144,7 +152,7 @@ export default function Navbar({ theme = 'dark', setTheme }) {
   const markAllAsRead = () => {
     const allIds = liveAlerts.map((a) => String(a.id))
     setReadAlertIds(allIds)
-    localStorage.setItem('floodguard_read_alerts', JSON.stringify(allIds))
+    localStorage.setItem('floodpred_read_alerts', JSON.stringify(allIds))
   }
 
   const markSingleAsRead = (alertId) => {
@@ -152,7 +160,7 @@ export default function Navbar({ theme = 'dark', setTheme }) {
     if (!readAlertIds.includes(strId)) {
       const updated = [...readAlertIds, strId]
       setReadAlertIds(updated)
-      localStorage.setItem('floodguard_read_alerts', JSON.stringify(updated))
+      localStorage.setItem('floodpred_read_alerts', JSON.stringify(updated))
     }
   }
 

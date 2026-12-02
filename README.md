@@ -7,68 +7,17 @@
 [![Python](https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 
-**FloodGuard Assam** is an intelligent, full-stack disaster management and flood forecasting platform designed to safeguard communities and empower disaster management authorities across Assam's 33 districts. The system aggregates real-time Central Water Commission (CWC) river gauge telemetry, NASA GPM IMERG precipitation data, Open-Meteo atmospheric and hydrological models, and historical ASDMA flood disaster records into actionable, explainable flood risk intelligence.
-
----
-
-## 📑 Table of Contents
-
-- [Key Features](#-key-features)
-- [System Architecture](#-system-architecture)
-- [Tech Stack](#-tech-stack)
-- [Project Directory Structure](#-project-directory-structure)
-- [Quick Start](#-quick-start)
-  - [💻 Manual Full Stack Setup](#-manual-full-stack-setup)
-  - [🎨 Frontend-Only Mode](#-frontend-only-mode)
-- [Demo Credentials](#-demo-credentials)
-- [Testing & Quality Assurance](#-testing--quality-assurance)
-- [Documentation Index](#-documentation-index)
-- [License](#-license)
+**FloodPred Assam** is a full-stack flood monitoring, hydrological simulation, and early warning platform covering all 33 districts of Assam. It combines Central Water Commission (CWC) gauge snapshots, NASA GPM IMERG precipitation archives, Open-Meteo weather and river discharge ($m^3/s$) streams, and ASDMA historical flood records with an explainable, calibrated `HistGradientBoostingClassifier` (`EXPERIMENTAL`).
 
 ---
 
 ## 🌟 Key Features
 
-- 🗺️ **Interactive GIS Flood Map**: Full spatial rendering of Assam's district boundaries and river systems (Brahmaputra, Barak, Subansiri, etc.) with real-time risk color coding (Safe, Moderate, High, Extreme) and CWC gauge overlays.
-- 📊 **Real-Time Hydrometric Dashboard**: Live metrics tracking statewide precipitation, river gauge stage heights, flood probability indexes, and 7-day predictive trend charts.
-- 🤖 **Explainable AI (XAI) Risk Engine**: `HistGradientBoostingClassifier` trained on 36 hydrometeorological signals with feature importance waterfalls and scenario simulation ("what-if" stress testing).
-- 🚨 **Emergency Broadcast & Relief Coordination**: Instant multi-channel alert dispatch, flood relief camp locator, and hospital facility directory with bed capacity status.
-- 📈 **Historical Flood Analytics**: 10-year multi-hazard archive (2015–2025) detailing human casualties, livestock impact, crop area inundation, and economic damage.
-- 📄 **Multi-Format Reporting**: One-click PDF disaster summary generation and Excel telemetry export.
-- 🌙 **Glassmorphism & Eco Theme**: Modern, responsive dark-mode interface with accessible typography and smooth micro-animations.
-
----
-
-## 🏛️ System Architecture
-
-```
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                            REACT FRONTEND (Vite)                            │
-│  - React-Leaflet GIS Map (Assam Rivers, District Boundaries, CWC Gauges)   │
-│  - Real-Time Hydrometric Dashboard & Dynamic Trend Charts (ApexCharts)      │
-│  - Explainable AI (XAI) Risk Simulator & Risk Waterfall Analysis            │
-│  - Emergency Alerts, Hospital/Shelter Routing & Multi-Format PDF/Excel Export│
-└──────────────────────────────────────┬──────────────────────────────────────┘
-                                       │ HTTP / JSON REST APIs
-                                       ▼
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                          FASTAPI BACKEND SERVICE                            │
-│  - Async SQLAlchemy ORM (`backend/models/`)                                 │
-│  - JWT Authentication & RBAC (`admin` / `user`)                             │
-│  - Heuristic & Physics-Informed Hydrological Risk Scoring (`backend/risk.py`)│
-│  - Telemetric Proxy Services (`live_weather.py`, `live_river.py`)           │
-└───────────────────┬─────────────────────────────────────┬───────────────────┘
-                    │                                     │
-                    ▼                                     ▼
-┌──────────────────────────────────────┐  ┌───────────────────────────────────┐
-│          SQLITE PERSISTENCE          │  │       MACHINE LEARNING ENGINE     │
-│       (`backend/floodguard.db`)      │  │    (`ml/artifacts/*.joblib`)      │
-│  - 33 Districts & Boundary Metadata  │  │  - HistGradientBoostingClassifier │
-│  - 55+ CWC Monitoring Stations       │  │  - 36 Hydrometeorological Features│
-│  - Historical Flood Events & Losses  │  │  - SMOTE Balanced (35% Positives) │
-│  - Emergency Shelters & Hospitals    │  │  - Calibrated Rare-Event Scoring  │
-└──────────────────────────────────────┘  └───────────────────────────────────┘
-```
+- 🗺️ **Interactive GIS Flood Map**: Spatial rendering of Assam's 33 districts, major river basins (Brahmaputra, Barak, Subansiri, Jia Bharali, Kopili), and CWC monitoring gauges with 4-tier risk classification (`safe`, `moderate`, `high`, `extreme`).
+- 📊 **Validated Live Hydrometric Telemetry**: Per-district TTL-cached Open-Meteo weather and river discharge ($m^3/s$) streams (`/api/predict/live/{district_id}`) with explicit `isLive` / `reason` provenance badges whenever fallback baselines are shown.
+- 🤖 **Honest, Calibrated ML & Physics Blending**: SHA-256-verified `HistGradientBoostingClassifier` artifact (`ml/artifacts/experimental_baseline.joblib`) blended (`0.45` `mlFactor` + `0.55` `physicalFactor`) over `riverDischargeM3s`, `rainfall`, and `soilMoisture`, reporting `rawModelProbability`, `inputQuality`, `approximatedFeatures`, `warnings`, and `isMock`.
+- 🔐 **Hardened Auth & Security**: Strict JWT `typ` separation (`access` vs. `password_reset`), single-use reset tokens with `password_changed_at` invalidation, per-`(IP, username)` rate limiting with `Retry-After`, `EmailStr` + regex input validation, HTML-escaped emails, and a strict `Content-Security-Policy` in `index.html`.
+- ⚡ **Code-Split Frontend**: All 20 route pages lazy-loaded via `React.lazy`, dedicated Rollup vendor chunks, and on-demand dynamic `import('jspdf')` / `import('xlsx')` report generation.
 
 ---
 
@@ -78,161 +27,108 @@
 |---|---|
 | **Frontend** | React 18, Vite 5, Tailwind CSS 3, Framer Motion, Lucide Icons |
 | **Mapping & GIS** | Leaflet, React-Leaflet, Leaflet MarkerCluster, Turf.js |
-| **Data Visualization**| ApexCharts, Recharts, React-ApexCharts |
-| **Backend API** | FastAPI, Uvicorn, SQLAlchemy (Async), Pydantic v2 |
-| **Database** | SQLite with `aiosqlite` async driver |
-| **Machine Learning** | Scikit-Learn, Imbalanced-Learn (SMOTE), Pandas, NumPy, Joblib |
-| **Authentication** | JWT (JSON Web Tokens), Bcrypt password hashing |
+| **Data Visualization** | ApexCharts, Recharts, React-ApexCharts |
+| **Backend API** | FastAPI, Uvicorn, SQLAlchemy 2 (Async), Pydantic v2, AnyIO |
+| **Database** | SQLite (`backend/floodguard.db`) with `aiosqlite` & indexed readings |
+| **Machine Learning** | Scikit-Learn (`1.9.1` pinned), Imbalanced-Learn, Pandas, NumPy, Joblib |
+| **Security & CI** | JWT (`HS256`), Bcrypt, Strict CSP, Lockfiles (`requirements.lock`), GitHub Actions CI |
 
 ---
 
 ## 📂 Project Directory Structure
 
 ```
-floodguard/
-├── dataset/                  # Primary hydrometeorological & geospatial datasets
-│   ├── ASDMA_historical_flood_labels.csv
-│   ├── Assam_Rainfall_Combined_NASA_GPM_IMERG.csv
-│   ├── Assam_River_Features.csv
-│   ├── Assam_River_Historical.csv
-│   ├── Assam_Static_DEM_Features.csv
-│   ├── Assam_Weather_Historical.csv
-│   └── assam_flood_ml_dataset.csv
-├── backend/                  # FastAPI asynchronous backend application
-│   ├── models/               # SQLAlchemy ORM models
-│   ├── routers/              # Modular REST API endpoints
-│   ├── schemas/              # Pydantic validation schemas
-│   ├── scrapers/             # CWC station telemetry & ASDMA parsers
-│   ├── services/             # Live weather and river telemetric proxies
-│   ├── tests/                # Pytest unit & integration test suite
-│   ├── config.py             # App settings & environment loader
-│   ├── database.py           # Async DB session management
-│   ├── main.py               # FastAPI application factory
-│   ├── requirements.txt      # Backend Python dependencies
-│   ├── risk.py               # Hydrological risk scoring logic
-│   └── seed.py               # Complete DB seeder (districts, stations, users)
-├── ml/                       # Machine learning pipeline & model serving
-│   ├── artifacts/            # Serialized model (.joblib) & evaluation metrics
-│   ├── preprocessed_v2/      # 36-feature temporally split train/val/test datasets
-│   ├── tests/                # ML pipeline data quality & model test suite
-│   ├── api.py                # Standalone ML prediction FastAPI service
-│   ├── cli.py                # Command-line interface for ML tasks
-│   ├── pipeline.py           # Feature engineering & leakage-safe transformation
-│   ├── rebuild_preprocessed_with_extra_features.py # Dataset reconstruction
-│   ├── requirements.txt      # ML Python dependencies
-│   └── train_from_preprocessed.py # HistGradientBoosting training script
-├── src/                      # React frontend application
-│   ├── components/           # UI components (dashboard, map, xai, monitoring, layout)
-│   ├── context/              # React context providers (AuthContext, LanguageContext)
-│   ├── data/                 # Bundled mock data & GeoJSON boundaries
-│   ├── hooks/                # Custom React hooks
-│   ├── lib/                  # Export utilities (PDF/Excel) and helpers
-│   ├── pages/                # Application route pages
-│   ├── services/             # Frontend API client services
-│   ├── theme/                # Theme tokens & glassmorphic styling
-│   ├── App.jsx               # Main React router and layout
-│   ├── index.css             # Tailwind design system & animations
-│   └── main.jsx              # Application DOM entrypoint
-├── docs/                     # Detailed project documentation
-│   ├── API.md                # Comprehensive REST API reference manual
-│   ├── ARCHITECTURE.md       # Full architectural specification
-│   └── SETUP.md              # Consolidated setup & troubleshooting guide
-├── backfill_open_meteo.py    # Open-Meteo historical backfill utility
-├── check_label_consistency.py# Label quality & anomaly triage utility
-├── run.bat                   # 1-Click Windows launcher script
-├── start_app.ps1             # PowerShell launcher script
-├── package.json              # Frontend dependencies and npm scripts
-└── pytest.ini                # Pytest configuration
+floodpred/
+├── .github/workflows/ci.yml  # Automated lint, Vite build, and strict pytest CI
+├── dataset/                  # Hydrometeorological, DEM, river & ASDMA CSV datasets
+├── backend/                  # FastAPI asynchronous backend service
+│   ├── models/               # SQLAlchemy ORM models (indexed WaterLevelReading, User)
+│   ├── routers/              # Modular REST API routers (/api/*)
+│   ├── schemas/              # Strict Pydantic v2 request/response schemas
+│   ├── scrapers/             # CWC station snapshot & ASDMA historical status
+│   ├── services/             # Validated TTL-cached weather/river proxies & safe SMTP
+│   ├── tests/                # Hermetic pytest suite (temp SQLite DB guard)
+│   ├── auth.py               # JWT typ enforcement & password_changed_at checks
+│   ├── config.py             # Environment & SECRET_KEY security validator
+│   ├── database.py           # Async engine, session factory & startup migrations
+│   ├── main.py               # FastAPI application entry point (FloodPred Assam API)
+│   ├── rate_limit.py         # Pluggable sliding-window rate limiter + Retry-After
+│   ├── requirements.txt      # Direct backend runtime dependencies
+│   ├── requirements.lock     # Exact pinned backend dependency closure
+│   └── seed.py               # Environment-aware database seeder
+├── ml/                       # Leakage-safe ML pipeline & canonical artifact loader
+│   ├── artifacts/            # experimental_baseline.joblib + .sha256 + metrics JSON
+│   ├── preprocessed_v2/      # Temporally split train/val/test datasets & district map
+│   ├── tests/                # Calendar reindexing, leakage & calibration tests
+│   ├── artifact.py           # SHA-256 verification, schema validation & LRU cache
+│   ├── district.py           # Canonical 33-district normaliser
+│   ├── pipeline.py           # Contiguous daily calendar feature engineering
+│   ├── requirements.txt      # Direct ML runtime dependencies
+│   ├── requirements.lock     # Exact pinned ML dependency closure
+│   └── train_from_preprocessed.py # Sole canonical trainer & Platt calibrator
+├── src/                      # React 18 SPA (lazy routes, FloodPred session migration)
+├── docs/                     # Detailed architecture, API, and setup manuals
+│   ├── API.md
+│   ├── ARCHITECTURE.md
+│   └── SETUP.md
+├── CHANGELOG.md              # Release & audit-hardening behaviour/breaking changes
+├── requirements-dev.txt      # Pinned test & development dependencies
+└── package.json              # Frontend package manifest ("name": "floodpred")
 ```
 
 ---
 
----
+## 🚀 Quick Start (Run From Repository Root)
 
-### 💻 Manual Full Stack Setup
+### 1. Backend & ML Setup
 
-#### 1. Setup Backend & Seed Database
 ```bash
-# Create and activate virtual environment
 python -m venv .venv
 .venv\Scripts\Activate.ps1   # Linux/macOS: source .venv/bin/activate
 
-# Install backend dependencies
-pip install -r backend/requirements.txt
-
-# Configure environment
+pip install -r backend/requirements.lock -r ml/requirements.lock -r requirements-dev.txt
 cp .env.example .env
 
-# Initialize and seed database
+# Seed SQLite database (prints one-time random passwords in development if SEED_*_PASSWORD unset)
 python -m backend.seed
 
-# Start backend server
+# Start FastAPI server
 uvicorn backend.main:app --reload --port 8000
 ```
 
-#### 2. Start Frontend
-In a new terminal:
+### 2. Frontend Setup
+
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
-Open **`http://localhost:5173`**.
-
----
-
-### 🎨 Frontend-Only Mode
-
-To run the UI immediately without Python or backend services:
-
-```bash
-npm install
-cp .env.example .env
-```
-In `.env`, set `VITE_USE_BACKEND=false`, then execute:
-```bash
-npm run dev
-```
-
----
-
-## 🔑 Demo Credentials
-
-| Role | Username | Password | Privileges |
-|---|---|---|---|
-| **Admin** | `admin` | `admin123` | Full access: Emergency alerts broadcasting, administrative panels, system config, reports. |
-| **Citizen / User** | `user` | `user123` | Operational access: Live dashboard, GIS flood map, prediction simulator, shelters, hospitals. |
+Open **`http://localhost:5173`**. To run offline UI simulation without FastAPI, explicitly set `VITE_USE_BACKEND=false` in `.env` (displays a **DEMO MODE** banner; dev demo accounts are stripped from production builds).
 
 ---
 
 ## 🧪 Testing & Quality Assurance
 
-### Run Backend & ML Automated Tests
 ```bash
-.venv\Scripts\pytest backend/tests ml/tests
-```
+# Hermetic backend & ML tests (never touches backend/floodguard.db)
+.venv\Scripts\python.exe -m pytest -q -W error::sklearn.exceptions.InconsistentVersionWarning
 
-### Run Frontend Lint & Build
-```bash
-# Code style and syntax check
-npm run lint
-
-# Production bundle compilation
-npm run build
+# Frontend zero-warning lint & code-split production build
+npx eslint . --max-warnings=0
+npx vite build
 ```
 
 ---
 
 ## 📚 Documentation Index
 
-- 📖 **[docs/SETUP.md](./docs/SETUP.md)**: In-depth setup instructions, environment variables reference, and troubleshooting guide.
-- 🏗️ **[docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)**: Complete system design, data flow, telemetry ingestion, and ML pipeline mechanics.
-- 📡 **[docs/API.md](./docs/API.md)**: Full REST API documentation with endpoint schemas and example responses.
-- 🌊 **[backend/README.md](./backend/README.md)**: Backend directory guide, ORM models, and router structure.
-- 🤖 **[ml/README.md](./ml/README.md)**: Machine learning feature dictionary, SMOTE balancing details, and training instructions.
+- 📖 **[docs/SETUP.md](./docs/SETUP.md)** — Environment variables, `database_raw/` fallbacks, and troubleshooting.
+- 🏗️ **[docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)** — `0.45`/`0.55` risk blend, off-season OOD note, `localStorage` JWT trade-off, and CSP design.
+- 📡 **[docs/API.md](./docs/API.md)** — Full REST API contract (`riverDischargeM3s`, `inputQuality`, `isLive`, `422`/`503`/`429` responses).
+- 📋 **[CHANGELOG.md](./CHANGELOG.md)** — Full list of hardening fixes and breaking changes.
 
 ---
 
 ## 📄 License
 
-This project is licensed under the **MIT License** — see the [LICENSE](./LICENSE) file for details.
+This project is licensed under the **MIT License** — see [LICENSE](./LICENSE) for details.

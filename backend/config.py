@@ -14,7 +14,7 @@ logger = logging.getLogger("config")
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 _DEFAULT_SECRET_KEY = "change-me-in-production-use-a-long-random-string"
-_DEFAULT_FROM_EMAIL = "no-reply@floodguard-assam.gov.in"
+_DEFAULT_FROM_EMAIL = "no-reply@floodpred.assam.gov.in"
 
 
 class Settings(BaseSettings):
@@ -52,7 +52,7 @@ class Settings(BaseSettings):
     SMTP_TLS: bool = True
     SMTP_FROM: str = _DEFAULT_FROM_EMAIL
     EMAILS_FROM_EMAIL: str = _DEFAULT_FROM_EMAIL
-    EMAILS_FROM_NAME: str = "FloodGuard Assam"
+    EMAILS_FROM_NAME: str = "FloodPred Assam"
     FRONTEND_URL: str = "http://localhost:5173"
 
     model_config = SettingsConfigDict(

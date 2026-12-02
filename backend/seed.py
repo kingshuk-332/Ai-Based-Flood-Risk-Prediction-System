@@ -126,7 +126,7 @@ async def seed():
         )
         sys.exit(1)
 
-    print("FloodGuard Assam -- Database Seeder")
+    print("FloodPred Assam -- Database Seeder")
     print("=" * 50)
 
     # Create all tables

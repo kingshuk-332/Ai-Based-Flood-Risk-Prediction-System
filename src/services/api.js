@@ -27,7 +27,8 @@ export const apiClient = axios.create({
 // ── Auth interceptor ──
 // Automatically attach the JWT token to every request if available.
 apiClient.interceptors.request.use((config) => {
-  const stored = localStorage.getItem('floodguard_auth')
+  const stored =
+    localStorage.getItem('floodpred_auth') ?? localStorage.getItem('floodguard_auth')
   if (stored) {
     try {
       const { token } = JSON.parse(stored)
@@ -56,6 +57,7 @@ apiClient.interceptors.response.use(
     const isAuthEndpoint = url.includes('/auth/login') || url.includes('/auth/register')
 
     if (status === 401 && !isAuthEndpoint) {
+      localStorage.removeItem('floodpred_auth')
       localStorage.removeItem('floodguard_auth')
       if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
         window.location.assign('/login?sessionExpired=1')

@@ -1,1 +1,1 @@
-"""FloodGuard Assam — FastAPI backend."""
+"""FloodPred Assam — FastAPI backend."""

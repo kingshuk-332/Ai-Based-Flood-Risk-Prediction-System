@@ -75,18 +75,18 @@ async def send_password_reset_email(to_email: str, username: str, reset_token: s
     escaped_username = html.escape(safe_username_text, quote=True)
     escaped_reset_url = html.escape(reset_url, quote=True)
 
-    subject = "FloodGuard Assam — Password Reset Request"
+    subject = "FloodPred Assam — Password Reset Request"
 
     text_body = f"""Hello {safe_username_text},
 
-You recently requested to reset your password for FloodGuard Assam AI Flood Risk Platform.
+You recently requested to reset your password for FloodPred Assam AI Flood Risk Platform.
 
 Please use the following link to reset your password (valid for 15 minutes):
 {reset_url}
 
 If you did not request a password reset, you can safely ignore this email.
 
-— FloodGuard Assam Disaster Response Administration
+— FloodPred Assam Disaster Response Administration
 """
 
     html_body = f"""<!DOCTYPE html>
@@ -103,9 +103,9 @@ If you did not request a password reset, you can safely ignore this email.
 </head>
 <body>
   <div class="container">
-    <div class="header">FloodGuard Assam</div>
+    <div class="header">FloodPred Assam</div>
     <p>Hello <strong>{escaped_username}</strong>,</p>
-    <p>You requested a password reset for your FloodGuard Assam account.</p>
+    <p>You requested a password reset for your FloodPred Assam account.</p>
     <p>Click the button below to choose a new password. This link will expire in 15 minutes.</p>
     <div>
       <a href="{escaped_reset_url}" class="button">Reset Your Password</a>
