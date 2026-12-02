@@ -32,6 +32,8 @@ class DataQualityError(ValueError):
 
 
 def _normalise_district(series: pd.Series) -> pd.Series:
+    """Normalise district names via ml.district (see ml/district.py for East vs West
+    Karbi Anglong disambiguation and legacy CWC alias justification)."""
     if series.isna().any():
         raise DataQualityError("Blank district names found.")
     as_str = series.astype(str).str.strip()
@@ -67,9 +69,35 @@ def _numeric(frame: pd.DataFrame, name: str) -> pd.Series:
     return pd.to_numeric(frame[name], errors="coerce") if name in frame else pd.Series(np.nan, index=frame.index)
 
 
+def _reindex_daily_calendar(data: pd.DataFrame) -> tuple[pd.DataFrame, pd.Series]:
+    """Reindex each district to a complete daily calendar (freq='D') so missing
+    dates never collapse multi-day gaps into 1-day diffs or shifted 72h labels."""
+    frames: list[pd.DataFrame] = []
+    for district, group in data.groupby("district", sort=True):
+        ordered = group.sort_values("date").copy()
+        ordered["_observed"] = True
+        if "label_coverage_today" not in ordered:
+            ordered["label_coverage_today"] = 1
+        full_dates = pd.date_range(ordered["date"].min(), ordered["date"].max(), freq="D")
+        reindexed = ordered.set_index("date").reindex(full_dates)
+        reindexed.index.name = "date"
+        reindexed = reindexed.reset_index()
+        reindexed["district"] = district
+        reindexed["_observed"] = reindexed["_observed"].eq(True)
+        reindexed.loc[~reindexed["_observed"], "label_coverage_today"] = 0
+        frames.append(reindexed)
+    if not frames:
+        return data.copy(), pd.Series(dtype=bool)
+    combined = pd.concat(frames, ignore_index=True)
+    observed = combined.pop("_observed")
+    return combined, observed
+
+
 def add_features(raw: pd.DataFrame, make_label: bool = True) -> pd.DataFrame:
     """Create features using only the present and earlier observations per district."""
-    data = validate_raw_data(raw)
+    validated = validate_raw_data(raw)
+    data, observed = _reindex_daily_calendar(validated)
+    data["rainfall_1d_mm"] = pd.to_numeric(data["rainfall_1d_mm"], errors="coerce")
     grouped = data.groupby("district", group_keys=False)
     for days in (3, 7, 14, 30):
         data[f"rainfall_{days}d_mm"] = grouped["rainfall_1d_mm"].transform(
@@ -77,6 +105,9 @@ def add_features(raw: pd.DataFrame, make_label: bool = True) -> pd.DataFrame:
         )
     data["rainfall_3d_max_mm"] = grouped["rainfall_1d_mm"].transform(
         lambda values: values.rolling(3, min_periods=3).max()
+    )
+    data["rainfall_7d_max_mm"] = grouped["rainfall_1d_mm"].transform(
+        lambda values: values.rolling(7, min_periods=7).max()
     )
     data["month"] = data["date"].dt.month
     data["day_of_year"] = data["date"].dt.dayofyear
@@ -89,18 +120,21 @@ def add_features(raw: pd.DataFrame, make_label: bool = True) -> pd.DataFrame:
     data["water_level_above_warning_m"] = data["water_level_m"] - data["warning_level_m"]
     data["water_level_above_danger_m"] = data["water_level_m"] - data["danger_level_m"]
     if "basin" not in data:
-        data["basin"] = pd.NA
+        data["basin"] = np.nan
+    else:
+        data["basin"] = data["basin"].astype(object).where(data["basin"].notna(), np.nan)
 
-    if make_label and "flood_event_today" in data:
+    if make_label and "flood_event_today" in validated:
         event = pd.to_numeric(data["flood_event_today"], errors="coerce")
         if not event.dropna().isin([0, 1]).all():
             raise DataQualityError("flood_event_today must contain only 0, 1, or blank.")
-        coverage = pd.to_numeric(data.get("label_coverage_today", pd.Series(1, index=data.index)), errors="coerce")
+        coverage = pd.to_numeric(data["label_coverage_today"], errors="coerce")
         future_events = pd.concat([event.groupby(data["district"]).shift(-i) for i in (1, 2, 3)], axis=1)
         future_coverage = pd.concat([coverage.groupby(data["district"]).shift(-i) for i in (1, 2, 3)], axis=1)
         # A zero means the reporting source was unavailable; only explicit coverage=1
-        # permits a negative label. This prevents unreported floods becoming false negatives.
-        data[TARGET] = future_events.max(axis=1).where(future_coverage.eq(1).all(axis=1))
+        # permits a negative label. Unobserved synthetic gap rows never receive a label.
+        labels = future_events.max(axis=1).where(future_coverage.eq(1).all(axis=1))
+        data[TARGET] = labels.where(observed)
     return data
 
 
@@ -126,8 +160,8 @@ def train(prepared: pd.DataFrame, model_path: str | Path) -> dict:
     if train_set.empty or test_set.empty or train_set[TARGET].nunique() != 2:
         raise DataQualityError("Chronological split lacks both classes; collect more labelled history.")
     transformer = ColumnTransformer([
-        ("numeric", Pipeline([( "imputer", SimpleImputer(strategy="median", add_indicator=True))]), numeric),
-        ("categorical", Pipeline([( "imputer", SimpleImputer(strategy="most_frequent")), ("onehot", OneHotEncoder(handle_unknown="ignore"))]), categorical),
+        ("numeric", Pipeline([("imputer", SimpleImputer(strategy="median", add_indicator=True, keep_empty_features=True))]), numeric),
+        ("categorical", Pipeline([("imputer", SimpleImputer(strategy="constant", fill_value="unknown", keep_empty_features=True)), ("onehot", OneHotEncoder(handle_unknown="ignore"))]), categorical),
     ])
     model = RandomForestClassifier(n_estimators=400, class_weight="balanced", min_samples_leaf=3, random_state=42, n_jobs=-1)
     pipeline = Pipeline([( "features", transformer), ("model", model)])
@@ -135,7 +169,7 @@ def train(prepared: pd.DataFrame, model_path: str | Path) -> dict:
     probabilities = pipeline.predict_proba(test_set[available])[:, 1]
     predictions = (probabilities >= 0.5).astype(int)
     precision, recall, f1, _ = precision_recall_fscore_support(test_set[TARGET], predictions, average="binary", zero_division=0)
-    artifact = {"pipeline": pipeline, "features": available, "trained_at": pd.Timestamp.utcnow().isoformat(), "cutoff": str(cutoff.date())}
+    artifact = {"pipeline": pipeline, "features": available, "trained_at": pd.Timestamp.now("UTC").isoformat(), "cutoff": str(cutoff.date())}
     Path(model_path).parent.mkdir(parents=True, exist_ok=True)
     joblib.dump(artifact, model_path)
     return {"train_rows": len(train_set), "test_rows": len(test_set), "positive_labels": int(labelled[TARGET].sum()), "pr_auc": round(float(average_precision_score(test_set[TARGET], probabilities)), 4), "precision": round(float(precision), 4), "recall": round(float(recall), 4), "f1": round(float(f1), 4), "cutoff_date": str(cutoff.date())}

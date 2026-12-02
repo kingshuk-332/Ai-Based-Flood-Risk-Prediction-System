@@ -95,10 +95,10 @@ async def get_model_status():
     if metrics:
         return ModelStatusResponse(
             isAvailable=is_model_present,
-            modelStatus="Active ML Engine (Verified)" if is_model_present else "Artifact Missing",
-            algorithm="HistGradientBoostingClassifier (scikit-learn)",
+            modelStatus="EXPERIMENTAL" if is_model_present else "Artifact Missing",
+            algorithm=metrics.get("model", "HistGradientBoostingClassifier (scikit-learn)"),
             modelVersion="HGB-v2.4-Hydrology",
-            lastTrained=last_trained_str or "2026-08-15",
+            lastTrained=last_trained_str,
             trainRows=metrics.get("train_rows", 54905),
             splitStrategy=metrics.get("split", "temporal (train:2015-2021, val:2022-2023, test:2024-2025)"),
             validationMetrics=metrics.get("validation"),
@@ -109,7 +109,7 @@ async def get_model_status():
 
     return ModelStatusResponse(
         isAvailable=is_model_present,
-        modelStatus="Active ML Engine (Verified)" if is_model_present else "Metrics Unavailable",
+        modelStatus="EXPERIMENTAL" if is_model_present else "Metrics Unavailable",
         algorithm="HistGradientBoostingClassifier (scikit-learn)",
         modelVersion="HGB-v2.4-Hydrology",
         lastTrained=last_trained_str,
@@ -362,7 +362,8 @@ async def predict(item: PredictionRequest):
             calibrated_score = 45.0 * ml_factor + 55.0 * physical_factor
             probability = float(np.clip(calibrated_score, 1.0, 99.0)) / 100.0
 
-            model_status = "Active ML Engine (Verified)"
+            artifact_status = str(artifact.get("status", "EXPERIMENTAL"))
+            model_status = "EXPERIMENTAL" if "Verified" in artifact_status else artifact_status
             thresholds = artifact.get("risk_thresholds", DEFAULT_THRESHOLDS)
         except Exception:
             logger.exception("Trained model load/predict failed — falling back to mock")
