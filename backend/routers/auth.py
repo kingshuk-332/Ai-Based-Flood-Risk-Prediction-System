@@ -1,8 +1,6 @@
 """Authentication endpoints — login, register, profile, and password reset."""
 from __future__ import annotations
 
-import time
-from collections import defaultdict
 from datetime import timedelta
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
@@ -21,6 +19,7 @@ from backend.auth import (
 )
 from backend.database import get_db
 from backend.models.user import User
+from backend.rate_limit import enforce_rate_limit
 from backend.schemas.auth import (
     AuthResponse,
     ForgotPasswordRequest,
@@ -33,30 +32,6 @@ from backend.services.email import send_password_reset_email
 
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
-
-# ---------------------------------------------------------------------------
-# Minimal in-memory rate limiter — no extra dependency required.
-# Keyed by client IP; a fixed window is fine for a single-process dev/demo
-# deployment. For multi-worker production, back this with Redis instead.
-# ---------------------------------------------------------------------------
-_ATTEMPTS: dict[str, list[float]] = defaultdict(list)
-_WINDOW_SECONDS = 60
-_MAX_ATTEMPTS = 5
-
-
-def _enforce_rate_limit(request: Request) -> None:
-    ip = request.client.host if request.client else "unknown"
-    now = time.time()
-    attempts = [t for t in _ATTEMPTS[ip] if now - t < _WINDOW_SECONDS]
-    if not attempts:
-        _ATTEMPTS.pop(ip, None)  # prune empty keys to prevent unbounded memory growth
-    if len(attempts) >= _MAX_ATTEMPTS:
-        raise HTTPException(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail=f"Too many attempts. Try again in under {_WINDOW_SECONDS} seconds.",
-        )
-    attempts.append(now)
-    _ATTEMPTS[ip] = attempts
 
 
 @router.get("/me", response_model=UserResponse)
@@ -72,8 +47,9 @@ async def get_me(current_user: User = Depends(get_current_user)):
 
 @router.post("/login", response_model=AuthResponse)
 async def login(body: LoginRequest, request: Request, db: AsyncSession = Depends(get_db)):
-    _enforce_rate_limit(request)
     norm_username = body.username.strip().lower()
+    enforce_rate_limit(request, "login", username=norm_username)
+
     result = await db.execute(select(User).where(func.lower(User.username) == norm_username))
     user = result.scalar_one_or_none()
 
@@ -89,7 +65,7 @@ async def login(body: LoginRequest, request: Request, db: AsyncSession = Depends
 
 @router.post("/register", response_model=AuthResponse, status_code=status.HTTP_201_CREATED)
 async def register(body: RegisterRequest, request: Request, db: AsyncSession = Depends(get_db)):
-    _enforce_rate_limit(request)
+    enforce_rate_limit(request, "register")
     norm_username = body.username.strip().lower()
     norm_email = str(body.email).strip().lower()
 
@@ -128,7 +104,7 @@ async def forgot_password(
     db: AsyncSession = Depends(get_db),
 ):
     """Issue a short-lived password reset token and dispatch a transactional email."""
-    _enforce_rate_limit(request)
+    enforce_rate_limit(request, "forgot_password")
     norm_email = str(body.email).strip().lower()
     result = await db.execute(select(User).where(func.lower(User.email) == norm_email))
     user = result.scalar_one_or_none()
@@ -148,7 +124,12 @@ async def forgot_password(
 
 
 @router.post("/reset-password", status_code=status.HTTP_200_OK)
-async def reset_password(body: ResetPasswordRequest, db: AsyncSession = Depends(get_db)):
+async def reset_password(
+    body: ResetPasswordRequest,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+):
+    enforce_rate_limit(request, "reset_password")
     payload = decode_token(body.token)
     if payload.get("typ") != "password_reset":
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid reset token")
