@@ -50,12 +50,17 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+def parse_cors_origins(cors_origins: str) -> list[str]:
+    """Parse comma-separated CORS origins, stripping whitespace and empty entries."""
+    return [o.strip() for o in cors_origins.split(",") if o.strip()]
+
+
 # ---------------------------------------------------------------------------
 # CORS
 # ---------------------------------------------------------------------------
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.CORS_ORIGINS.split(","),
+    allow_origins=parse_cors_origins(settings.CORS_ORIGINS),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
