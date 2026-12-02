@@ -22,10 +22,25 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from pydantic import field_validator
+
 from backend.config import get_settings
 from backend.database import get_db
 from backend.models.district import District
-from backend.schemas.predict import PredictionRequest, PredictionResponse, ModelStatusResponse
+from backend.schemas.predict import (
+    ModelStatusResponse,
+    PredictionRequest as _BasePredictionRequest,
+    PredictionResponse,
+)
+from ml.district import UnknownDistrictError, normalize_district
+
+
+class PredictionRequest(_BasePredictionRequest):
+    @field_validator("district")
+    @classmethod
+    def _validate_district(cls, value: str) -> str:
+        normalize_district(value)
+        return value
 
 router = APIRouter(tags=["Prediction"])
 logger = logging.getLogger("routers.predict")
@@ -120,7 +135,11 @@ def _district_static_features() -> dict:
         river = pd.read_csv(river_path)
         merged = dem.merge(river, on="District", how="outer")
         for _, row in merged.iterrows():
-            key = str(row["District"]).strip().lower()
+            raw_district = str(row["District"]).strip()
+            try:
+                key = normalize_district(raw_district)
+            except UnknownDistrictError:
+                key = raw_district.lower()
             lookup[key] = {
                 "Mean_Elevation_m": row.get("Mean_Elevation_m"),
                 "Mean_Slope_deg": row.get("Mean_Slope_deg"),
@@ -175,11 +194,13 @@ def _build_feature_row(item: PredictionRequest, artifact: dict) -> pd.DataFrame:
     physically-grounded historical distributions.
     """
     now = pd.Timestamp.now()
-    district_key = item.district.lower().strip()
+    district_key = normalize_district(item.district)
     static = _district_static_features().get(district_key, {})
     district_mapping = artifact["district_mapping"]
-    name_to_code = {name: int(code) for code, name in district_mapping.items()}
-    district_encoded = name_to_code.get(district_key, -1)  # -1: unseen district
+    name_to_code = {normalize_district(str(name)): int(code) for code, name in district_mapping.items()}
+    if district_key not in name_to_code:
+        raise UnknownDistrictError(f"District {district_key!r} is missing from artifact district_mapping.")
+    district_encoded = name_to_code[district_key]
 
     rainfall = float(item.rainfall)
     forecast = float(item.forecastRainfall if item.forecastRainfall is not None else rainfall)

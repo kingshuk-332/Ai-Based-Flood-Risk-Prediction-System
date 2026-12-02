@@ -48,6 +48,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.models.station import Station
 from backend.models.reading import WaterLevelReading
 from backend.models.district import District
+from ml.district import UnknownDistrictError, normalize_district
 
 logger = logging.getLogger("scrapers.cwc")
 
@@ -74,23 +75,19 @@ def _trend_from_label(label: str | None) -> str | None:
 async def _resolve_district_id(db: AsyncSession, district_name: str | None) -> str | None:
     if not district_name:
         return None
-    slug = district_name.strip().lower().replace(" ", "-")
-    result = await db.execute(select(District).where(District.id == slug))
-    if result.scalar_one_or_none():
-        return slug
-    result = await db.execute(select(District).where(District.name.ilike(district_name.strip())))
-    match = result.scalar_one_or_none()
-    if match:
-        return match.id
-    # Exact match failed — fall back to substring match (same approach
-    # backend/seed.py uses for this exact dataset, e.g. CWC's "KAMRUP
-    # METROPOLITAN" vs our "kamrup-metro" district).
-    needle = district_name.strip().lower()
+    try:
+        canonical = normalize_district(district_name)
+    except UnknownDistrictError:
+        return None
+
     all_districts = (await db.execute(select(District))).scalars().all()
     for district in all_districts:
-        name = district.name.lower()
-        if needle in name or name in needle:
-            return district.id
+        for candidate in (district.id, district.name):
+            try:
+                if normalize_district(candidate) == canonical:
+                    return district.id
+            except UnknownDistrictError:
+                continue
     return None
 
 

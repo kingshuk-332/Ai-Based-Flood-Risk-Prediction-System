@@ -6,7 +6,8 @@ import numpy as np
 import pandas as pd
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+from ml.district import normalize_district
 from ml.pipeline import load_model
 
 MODEL_PATH = Path(os.getenv("FLOOD_MODEL_PATH", "ml/artifacts/flood_model.joblib"))
@@ -27,6 +28,11 @@ class PredictionInput(BaseModel):
     temperature: float | None = None
     soilMoisture: float | None = Field(default=None, ge=0, le=100)
     forecastRainfall: float = Field(ge=0, description="Forecast next 24h rainfall in mm")
+
+    @field_validator("district")
+    @classmethod
+    def _validate_district(cls, value: str) -> str:
+        return normalize_district(value)
 
 def category(probability: float) -> str:
     if probability < .25: return "safe"
@@ -51,7 +57,7 @@ def predict(item: PredictionInput):
     if MODEL_PATH.exists():
         artifact = load_model(MODEL_PATH)
         now = pd.Timestamp.now()
-        values = {"district": item.district.lower().strip(), "rainfall_1d_mm": item.rainfall,
+        values = {"district": normalize_district(item.district), "rainfall_1d_mm": item.rainfall,
                   "rainfall_mm": item.rainfall,
                   "rainfall_3d_mm": item.rainfall, "rainfall_7d_mm": item.rainfall,
                   "rainfall_14d_mm": item.rainfall, "rainfall_30d_mm": item.rainfall,

@@ -13,6 +13,8 @@ from sklearn.metrics import average_precision_score, precision_recall_fscore_sup
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder
 
+from ml.district import UnknownDistrictError, normalize_district_series
+
 TARGET = "flood_next_72h"
 REQUIRED_COLUMNS = {"date", "district", "rainfall_1d_mm"}
 MODEL_FEATURES = [
@@ -30,13 +32,15 @@ class DataQualityError(ValueError):
 
 
 def _normalise_district(series: pd.Series) -> pd.Series:
-    aliases = {
-        "kamrup rural": "kamrup", "kamrup (rural)": "kamrup",
-        "south salmara mankachar": "south salmara-mankachar",
-        "karbi anglong": "karbi anglong east",
-    }
-    cleaned = series.astype("string").str.strip().str.lower().str.replace(r"\s+", " ", regex=True)
-    return cleaned.replace(aliases)
+    if series.isna().any():
+        raise DataQualityError("Blank district names found.")
+    as_str = series.astype(str).str.strip()
+    if (as_str == "").any():
+        raise DataQualityError("Blank district names found.")
+    try:
+        return normalize_district_series(as_str)
+    except UnknownDistrictError as exc:
+        raise DataQualityError(str(exc)) from exc
 
 
 def validate_raw_data(frame: pd.DataFrame) -> pd.DataFrame:
