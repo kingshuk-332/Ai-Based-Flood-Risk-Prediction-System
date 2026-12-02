@@ -8,9 +8,11 @@ from __future__ import annotations
 import logging
 from datetime import datetime, timezone
 
+import httpx
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from pydantic import BaseModel
 from sqlalchemy import select, delete
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.auth import require_admin
@@ -22,6 +24,7 @@ from backend.scrapers import cwc_scraper, asdma_scraper
 from backend.models.system_config import SystemConfig
 
 router = APIRouter(prefix="/admin", tags=["Admin"])
+logger = logging.getLogger("routers.admin")
 
 # Basic audit trail — every admin action lands in the standard app log
 # (stdout by default; redirect to a file/log aggregator in production).
@@ -82,19 +85,18 @@ async def _run_ingestion_job():
         async with AsyncSessionLocal() as db:
             try:
                 summary["cwc"] = await cwc_scraper.ingest(db)
-            except cwc_scraper.ScraperError as exc:
+            except (cwc_scraper.ScraperError, OSError, ValueError, SQLAlchemyError) as exc:
                 summary["cwc"] = {"error": str(exc)}
-                logger = logging.getLogger("scrapers.cwc")
-                logger.error("CWC ingest failed: %s", exc)
+                logging.getLogger("scrapers.cwc").error("CWC ingest failed: %s", exc)
             try:
                 summary["asdma"] = await asdma_scraper.ingest(db)
-            except asdma_scraper.ScraperError as exc:
+            except (asdma_scraper.ScraperError, OSError, ValueError, SQLAlchemyError) as exc:
                 summary["asdma"] = {"error": str(exc)}
-                logger = logging.getLogger("scrapers.asdma")
-                logger.error("ASDMA ingest failed: %s", exc)
+                logging.getLogger("scrapers.asdma").error("ASDMA ingest failed: %s", exc)
             await db.commit()
         _INGEST_STATE["status"] = "done"
-    except Exception as exc:  # noqa: BLE001 — background task, must not raise unhandled
+    except (SQLAlchemyError, OSError, ValueError, RuntimeError, httpx.HTTPError) as exc:
+        logger.exception("Admin background ingestion job failed: %s", exc)
         _INGEST_STATE["status"] = "failed"
         _INGEST_STATE["error"] = str(exc)
     finally:
@@ -125,8 +127,13 @@ async def get_config(db: AsyncSession = Depends(get_db), _admin: User = Depends(
     result = await db.execute(select(SystemConfig).where(SystemConfig.key == "alert_threshold"))
     config = result.scalar_one_or_none()
     if config:
+        try:
+            threshold_val = int(config.value)
+        except (TypeError, ValueError):
+            logger.warning("Stored alert_threshold %r is non-integer; defaulting to 65", config.value)
+            threshold_val = 65
         return {
-            "alert_threshold": int(config.value),
+            "alert_threshold": threshold_val,
             "updated_at": config.updated_at.isoformat() if config.updated_at else None,
             "updated_by": config.updated_by,
         }

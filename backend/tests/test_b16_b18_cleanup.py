@@ -2,10 +2,14 @@
 from __future__ import annotations
 
 import logging
+import re
 from pathlib import Path
 
 import anyio
+import httpx
 import pytest
+from fastapi import HTTPException
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from backend.config import PROJECT_ROOT, Settings
@@ -90,3 +94,103 @@ def test_setup_docs_cover_database_raw_and_seed_fallbacks():
     assert "database_raw" in setup_md
     assert "weather.json" in setup_md
     assert "SEED_ADMIN_PASSWORD" in setup_md
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# B18: Specific exception handling and structured logging across routers/scrapers
+# ──────────────────────────────────────────────────────────────────────────────
+
+B18_TARGET_FILES = [
+    PROJECT_ROOT / "backend" / "routers" / "admin.py",
+    PROJECT_ROOT / "backend" / "routers" / "alerts.py",
+    PROJECT_ROOT / "backend" / "routers" / "dashboard.py",
+    PROJECT_ROOT / "backend" / "routers" / "districts.py",
+    PROJECT_ROOT / "backend" / "routers" / "facilities.py",
+    PROJECT_ROOT / "backend" / "routers" / "historical.py",
+    PROJECT_ROOT / "backend" / "routers" / "news.py",
+    PROJECT_ROOT / "backend" / "routers" / "weather.py",
+    PROJECT_ROOT / "backend" / "scrapers" / "asdma_scraper.py",
+]
+
+
+def test_b18_no_broad_except_or_noqa_in_owned_modules():
+    broad_pattern = re.compile(r"^\s*except\s+(Exception|BaseException)\b|^\s*except\s*:", re.MULTILINE)
+    for file_path in B18_TARGET_FILES:
+        source = file_path.read_text(encoding="utf-8")
+        assert not broad_pattern.search(source), f"Broad except found in {file_path.name}"
+        assert "# noqa" not in source, f"# noqa suppression found in {file_path.name}"
+
+
+def test_b18_admin_ingestion_logs_and_records_sqlalchemy_error(monkeypatch, caplog):
+    from backend.routers import admin as admin_router
+
+    class _FailingSessionCtx:
+        async def __aenter__(self):
+            raise SQLAlchemyError("simulated sqlite disk I/O failure")
+
+        async def __aexit__(self, exc_type, exc, tb):
+            return False
+
+    saved_state = dict(admin_router._INGEST_STATE)
+    monkeypatch.setattr(admin_router, "AsyncSessionLocal", lambda: _FailingSessionCtx())
+    try:
+        with caplog.at_level(logging.ERROR):
+            anyio.run(admin_router._run_ingestion_job)
+        assert admin_router._INGEST_STATE["status"] == "failed"
+        assert "simulated sqlite disk I/O failure" in (admin_router._INGEST_STATE["error"] or "")
+        assert any(
+            "simulated sqlite disk I/O failure" in rec.getMessage() or rec.exc_info is not None
+            for rec in caplog.records
+        ), "Expected logger.exception / ERROR log when ingestion job fails"
+    finally:
+        admin_router._INGEST_STATE.clear()
+        admin_router._INGEST_STATE.update(saved_state)
+
+
+def test_b18_weather_live_handles_malformed_json_with_502(monkeypatch, caplog):
+    from backend.routers import weather as weather_router
+
+    def _mock_handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, content=b"<html>upstream gateway html</html>")
+
+    real_async_client = httpx.AsyncClient
+
+    def _patched_client(*args, **kwargs):
+        kwargs["transport"] = httpx.MockTransport(_mock_handler)
+        return real_async_client(*args, **kwargs)
+
+    monkeypatch.setattr(weather_router.httpx, "AsyncClient", _patched_client)
+
+    async def _call():
+        return await weather_router.live_weather(lat=26.1445, lng=91.7362)
+
+    with caplog.at_level(logging.ERROR, logger="weather"):
+        with pytest.raises(HTTPException) as exc_info:
+            anyio.run(_call)
+    assert exc_info.value.status_code == 502
+    assert any(rec.levelno >= logging.ERROR for rec in caplog.records)
+
+
+def test_b18_districts_live_signals_degrades_gracefully_on_http_error(monkeypatch, caplog):
+    from backend.routers import districts as districts_router
+
+    async def _fail_weather(_districts):
+        raise httpx.ConnectTimeout("open-meteo weather timed out")
+
+    async def _ok_river(_districts):
+        return {"majuli": {"discharge": 4200.0}}
+
+    monkeypatch.setattr(districts_router, "fetch_all_districts_weather", _fail_weather)
+    monkeypatch.setattr(districts_router, "fetch_all_districts_river", _ok_river)
+
+    async def _call():
+        return await districts_router._fetch_live_signals(
+            [{"id": "majuli", "name": "Majuli", "lat": 26.95, "lng": 94.16}]
+        )
+
+    with caplog.at_level(logging.WARNING):
+        live_w, live_r = anyio.run(_call)
+
+    assert live_w == {}
+    assert live_r == {"majuli": {"discharge": 4200.0}}
+    assert any("open-meteo weather timed out" in rec.getMessage() for rec in caplog.records)

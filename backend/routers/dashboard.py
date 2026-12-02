@@ -2,10 +2,13 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends
+import httpx
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import func, select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.database import get_db
@@ -23,18 +26,41 @@ from backend.services.live_river import fetch_all_districts_river
 from backend.services.live_weather import fetch_all_districts_weather, get_cached_state_average
 
 router = APIRouter(tags=["Dashboard"])
+logger = logging.getLogger("routers.dashboard")
+
+
+async def _safe_dashboard_streams(district_dicts: list[dict]) -> tuple[dict, dict]:
+    async def _w() -> dict:
+        try:
+            return await fetch_all_districts_weather(district_dicts)
+        except (httpx.HTTPError, ValueError, KeyError, OSError) as exc:
+            logger.warning("Live weather stream unavailable in dashboard router: %s", exc)
+            return {}
+
+    async def _r() -> dict:
+        try:
+            return await fetch_all_districts_river(district_dicts)
+        except (httpx.HTTPError, ValueError, KeyError, OSError) as exc:
+            logger.warning("Live river stream unavailable in dashboard router: %s", exc)
+            return {}
+
+    return await asyncio.gather(_w(), _r())
 
 
 @router.get("/overview")
 async def overview_stats(db: AsyncSession = Depends(get_db)):
-    districts = (await db.execute(select(District))).scalars().all()
+    try:
+        districts = (await db.execute(select(District))).scalars().all()
+    except SQLAlchemyError as exc:
+        logger.exception("Database query failed in overview_stats: %s", exc)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Database service unavailable.",
+        ) from exc
     total_districts = len(districts)
 
     district_dicts = [{"id": d.id, "name": d.name, "lat": d.lat, "lng": d.lng} for d in districts]
-    live_weather, live_river = await asyncio.gather(
-        fetch_all_districts_weather(district_dicts),
-        fetch_all_districts_river(district_dicts),
-    )
+    live_weather, live_river = await _safe_dashboard_streams(district_dicts)
 
     # Compute live high risk areas and active advisories
     high_risk_count = 0
@@ -95,12 +121,16 @@ async def overview_stats(db: AsyncSession = Depends(get_db)):
 @router.get("/metrics/top")
 async def top_metrics(db: AsyncSession = Depends(get_db)):
     """Return the four top-level metric cards the dashboard displays."""
-    districts = (await db.execute(select(District))).scalars().all()
+    try:
+        districts = (await db.execute(select(District))).scalars().all()
+    except SQLAlchemyError as exc:
+        logger.exception("Database query failed in top_metrics: %s", exc)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Database service unavailable.",
+        ) from exc
     district_dicts = [{"id": d.id, "name": d.name, "lat": d.lat, "lng": d.lng} for d in districts]
-    live_weather, live_river = await asyncio.gather(
-        fetch_all_districts_weather(district_dicts),
-        fetch_all_districts_river(district_dicts),
-    )
+    live_weather, live_river = await _safe_dashboard_streams(district_dicts)
     state_avg = get_cached_state_average()
 
     stmt = (

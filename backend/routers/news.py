@@ -66,6 +66,7 @@ async def fetch_headlines(query: str) -> list[dict]:
     try:
         root = ElementTree.fromstring(resp.text)
     except ElementTree.ParseError as exc:
+        logger.error("Google News RSS returned malformed XML: %s", exc)
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="News provider returned malformed XML.") from exc
 
     items = []

@@ -59,7 +59,6 @@ async def live_weather(lat: float = Query(DEFAULT_LAT), lng: float = Query(DEFAU
         async with httpx.AsyncClient(timeout=REQUEST_TIMEOUT) as client:
             resp = await client.get(OPEN_METEO_URL, params=params)
             resp.raise_for_status()
-            data = resp.json()
     except httpx.HTTPError as exc:
         logger.error("Open-Meteo request failed: %s", exc)
         raise HTTPException(
@@ -67,8 +66,18 @@ async def live_weather(lat: float = Query(DEFAULT_LAT), lng: float = Query(DEFAU
             detail="Could not reach the weather provider (Open-Meteo). Try again shortly.",
         ) from exc
 
-    current = data.get("current")
-    if not current:
+    try:
+        data = resp.json()
+    except ValueError as exc:
+        logger.error("Open-Meteo returned malformed JSON: %s", exc)
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Weather provider returned invalid JSON.",
+        ) from exc
+
+    current = data.get("current") if isinstance(data, dict) else None
+    if not isinstance(current, dict) or not current:
+        logger.error("Open-Meteo payload missing 'current' object: %r", type(data).__name__)
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="Weather provider returned an unexpected response shape.")
 
     rainfall = current.get("precipitation", 0) or 0

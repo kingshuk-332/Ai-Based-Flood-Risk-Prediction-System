@@ -12,10 +12,13 @@ per-district one.
 from __future__ import annotations
 
 import asyncio
+import logging
 from datetime import datetime, timezone
 
+import httpx
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.auth import require_admin
@@ -36,6 +39,25 @@ from backend.services.live_river import fetch_all_districts_river
 from backend.services.live_weather import fetch_all_districts_weather
 
 router = APIRouter(tags=["Alerts"])
+logger = logging.getLogger("routers.alerts")
+
+
+async def _safe_live_streams(district_dicts: list[dict]) -> tuple[dict, dict]:
+    async def _w() -> dict:
+        try:
+            return await fetch_all_districts_weather(district_dicts)
+        except (httpx.HTTPError, ValueError, KeyError, OSError) as exc:
+            logger.warning("Live weather stream unavailable in alerts router: %s", exc)
+            return {}
+
+    async def _r() -> dict:
+        try:
+            return await fetch_all_districts_river(district_dicts)
+        except (httpx.HTTPError, ValueError, KeyError, OSError) as exc:
+            logger.warning("Live river stream unavailable in alerts router: %s", exc)
+            return {}
+
+    return await asyncio.gather(_w(), _r())
 
 
 async def _live_alerts(db: AsyncSession) -> list[AlertResponse]:
@@ -44,11 +66,8 @@ async def _live_alerts(db: AsyncSession) -> list[AlertResponse]:
 
     district_dicts = [{"id": d.id, "name": d.name, "lat": d.lat, "lng": d.lng} for d in districts]
 
-    # Fetch both live signals concurrently
-    live_weather, live_river = await asyncio.gather(
-        fetch_all_districts_weather(district_dicts),
-        fetch_all_districts_river(district_dicts),
-    )
+    # Fetch both live signals concurrently with isolated error handling
+    live_weather, live_river = await _safe_live_streams(district_dicts)
 
     alerts: list[AlertResponse] = []
     for district in districts:
@@ -120,17 +139,22 @@ async def _live_alerts(db: AsyncSession) -> list[AlertResponse]:
 
 @router.get("/alerts", response_model=list[AlertResponse])
 async def list_alerts(db: AsyncSession = Depends(get_db)):
-    live = await _live_alerts(db)
-
-    # Manually created admin alerts, layered on top
-    manual_rows = (
-        await db.execute(
-            select(Alert, District.name)
-            .join(District, Alert.district_id == District.id)
-            .where(Alert.active)
-            .order_by(Alert.created_at.desc())
-        )
-    ).all()
+    try:
+        live = await _live_alerts(db)
+        manual_rows = (
+            await db.execute(
+                select(Alert, District.name)
+                .join(District, Alert.district_id == District.id)
+                .where(Alert.active)
+                .order_by(Alert.created_at.desc())
+            )
+        ).all()
+    except SQLAlchemyError as exc:
+        logger.exception("Database query failed in list_alerts: %s", exc)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Database service unavailable.",
+        ) from exc
     manual = [
         AlertResponse(
             id=alert.id,
