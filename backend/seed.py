@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import secrets
 import sys
 from datetime import datetime, timezone, timedelta
@@ -15,15 +16,16 @@ from pathlib import Path
 from sqlalchemy import select
 
 from backend.auth import hash_password
-from backend.config import get_settings
+from backend.config import PROJECT_ROOT, get_settings
 from backend.database import AsyncSessionLocal, Base, engine
 
 # Import all models so Base.metadata sees them
-from backend.models import (  # noqa: F401
+from backend.models import (
     User, District, Station, WaterLevelReading,
     Alert, FloodEvent, Shelter, Hospital,
 )
 
+logger = logging.getLogger("seed")
 settings = get_settings()
 DATABASE_RAW = Path(settings.DATABASE_RAW_DIR)
 
@@ -200,11 +202,39 @@ async def seed():
         else:
             print(f"[SKIP] All {len(existing_districts)} districts already exist")
 
-        # -- CWC Stations from weather.json --
+        # -- Raw & Dataset input file presence checks --
         raw_dir = Path(cfg.DATABASE_RAW_DIR)
+        if not raw_dir.exists():
+            msg = (
+                f"WARNING: Raw seed directory not found at {raw_dir} — "
+                "using built-in district/facility seeds and CWC snapshot fallback."
+            )
+            logger.warning(msg)
+            print(f"[WARNING] {msg}")
+
+        expected_dataset_csvs = [
+            PROJECT_ROOT / "dataset" / "Assam_Static_DEM_Features.csv",
+            PROJECT_ROOT / "dataset" / "Assam_River_Features.csv",
+            PROJECT_ROOT / "dataset" / "ASDMA_historical_flood_labels.csv",
+        ]
+        for csv_path in expected_dataset_csvs:
+            if not csv_path.exists():
+                csv_msg = f"WARNING: Expected dataset CSV missing at {csv_path}"
+                logger.warning(csv_msg)
+                print(f"[WARNING] {csv_msg}")
+
+        # -- CWC Stations from weather.json --
+        weather_path = raw_dir / "weather.json"
+        if not weather_path.exists():
+            weather_msg = (
+                f"WARNING: Expected raw station seed file missing at {weather_path} — "
+                "skipping weather.json station import (will fall back to CWC snapshot)."
+            )
+            logger.warning(weather_msg)
+            print(f"[WARNING] {weather_msg}")
+
         existing_stations = (await db.execute(select(Station))).scalars().all()
         if not existing_stations:
-            weather_path = raw_dir / "weather.json"
             if weather_path.exists():
                 stations_data = json.loads(weather_path.read_text(encoding="utf-8"))
                 # Map district names from CWC (uppercase) to our slugs
@@ -236,9 +266,7 @@ async def seed():
                     ))
                     count += 1
                 await db.flush()
-                print(f"[OK] Seeded {count} CWC monitoring stations from weather.json")
-            else:
-                print("[WARN] weather.json not found, skipping stations")
+                print(f"[OK] Seeded {count} CWC monitoring stations from {weather_path}")
         else:
             print(f"[SKIP] {len(existing_stations)} stations already exist")
 
