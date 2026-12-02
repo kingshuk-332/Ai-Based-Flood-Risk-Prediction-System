@@ -49,8 +49,8 @@ export default function Alerts() {
     if (result === 'copied') toast?.showToast('Alert copied to clipboard', 'success')
   }
 
-  const handlePdf = (a) => {
-    downloadPdf({
+  const handlePdf = async (a) => {
+    await downloadPdf({
       title: `Flood Alert — ${a.district}`,
       subtitle: `Issued ${new Date(a.time).toLocaleString()}`,
       rows: [

@@ -4,7 +4,6 @@ import { Link } from 'react-router-dom'
 import { ResponsiveContainer, AreaChart, Area } from 'recharts'
 import { RISK_COLORS, CHART_THEME } from '@/theme/ecoTheme.js'
 import { rainfallTrend, riverLevelTrend } from '@/data/dummyData.js'
-import jsPDF from 'jspdf'
 
 function MiniSparkline({ data, dataKey, color }) {
   return (
@@ -34,7 +33,8 @@ export default function DistrictDrawer({ district, isOpen, onClose }) {
 
   const risk = RISK_COLORS[district.risk] || RISK_COLORS.safe
 
-  const handleExportPDF = () => {
+  const handleExportPDF = async () => {
+    const { default: jsPDF } = await import('jspdf')
     const doc = new jsPDF()
     doc.setFontSize(18)
     doc.text(`FloodPred — ${district.name} Risk Report`, 14, 22)

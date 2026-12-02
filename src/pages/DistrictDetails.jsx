@@ -12,7 +12,6 @@ import ScenarioSimulator from '@/components/xai/ScenarioSimulator.jsx'
 import { districts, historicalFloodEvents, shelters, hospitals } from '@/data/dummyData.js'
 import { useLanguage } from '@/context/LanguageContext.jsx'
 import { useState } from 'react'
-import jsPDF from 'jspdf'
 
 export default function DistrictDetails() {
   const { t } = useLanguage()
@@ -26,7 +25,8 @@ export default function DistrictDetails() {
     ? districts.filter((d) => d.name.toLowerCase().includes(query.toLowerCase()))
     : []
 
-  const handleExportReport = () => {
+  const handleExportReport = async () => {
+    const { default: jsPDF } = await import('jspdf')
     const doc = new jsPDF()
     doc.setFontSize(18)
     doc.text(`FloodPred — District Flood Dossier: ${district.name}`, 14, 22)

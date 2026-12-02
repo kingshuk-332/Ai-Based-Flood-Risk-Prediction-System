@@ -19,8 +19,8 @@ export default function Reports() {
   const { t } = useLanguage()
   const notify = (msg, type = 'success') => toast?.showToast(msg, type)
 
-  const handlePdf = (label = 'Flood Risk Summary Report') => {
-    downloadPdf({
+  const handlePdf = async (label = 'Flood Risk Summary Report') => {
+    await downloadPdf({
       title: label,
       subtitle: `Assam — ${districts.length} districts monitored`,
       rows: Object.entries(overviewStats).map(([k, v]) => [k.replace(/([A-Z])/g, ' $1'), v]),
@@ -29,8 +29,8 @@ export default function Reports() {
     notify(`${label}.pdf downloaded`)
   }
 
-  const handleExcel = () => {
-    downloadExcel({
+  const handleExcel = async () => {
+    await downloadExcel({
       sheetName: 'Districts',
       data: districts.map((d) => ({
         District: d.name,

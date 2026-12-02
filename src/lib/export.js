@@ -1,12 +1,11 @@
 // Shared, real export helpers used by Reports.jsx and Alerts.jsx.
 // PDF generation uses jsPDF; Excel generation uses SheetJS (xlsx).
-// Both run entirely client-side, so no backend is required for these.
-
-import jsPDF from 'jspdf'
-import * as XLSX from 'xlsx'
+// Both are dynamically imported on demand so initial page loads never download
+// heavy PDF/Excel vendor libraries.
 
 /** Download a simple text-based PDF report. `rows` is an array of [label, value] pairs. */
-export function downloadPdf({ title, subtitle, rows = [], filename = 'report.pdf' }) {
+export async function downloadPdf({ title, subtitle, rows = [], filename = 'report.pdf' }) {
+  const { default: jsPDF } = await import('jspdf')
   const doc = new jsPDF()
   const marginX = 14
   let y = 20
@@ -44,7 +43,8 @@ export function downloadPdf({ title, subtitle, rows = [], filename = 'report.pdf
 }
 
 /** Download a real .xlsx workbook from an array of row objects. */
-export function downloadExcel({ sheetName = 'Sheet1', data = [], filename = 'report.xlsx' }) {
+export async function downloadExcel({ sheetName = 'Sheet1', data = [], filename = 'report.xlsx' }) {
+  const XLSX = await import('xlsx')
   const worksheet = XLSX.utils.json_to_sheet(data)
   const workbook = XLSX.utils.book_new()
   XLSX.utils.book_append_sheet(workbook, worksheet, sheetName)
