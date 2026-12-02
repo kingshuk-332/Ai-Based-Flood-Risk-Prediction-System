@@ -8,12 +8,17 @@ Fails closed with HTTP 503 if the artifact is missing, corrupt, or invalid, unle
 from __future__ import annotations
 
 import asyncio
+from datetime import datetime, timezone
 from functools import lru_cache
+import ipaddress
 import logging
+import math
 import os
 from pathlib import Path
+import time
 
-from fastapi import APIRouter, Depends
+import anyio.to_thread
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.responses import JSONResponse
 import httpx
 import numpy as np
@@ -22,6 +27,7 @@ from pydantic import Field, field_validator, model_validator
 import sklearn
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from threadpoolctl import ThreadpoolController
 
 from backend.config import get_settings
 from backend.database import get_db
@@ -35,44 +41,67 @@ from ml.artifact import ArtifactValidationError, load_artifact
 from ml.district import UnknownDistrictError, normalize_district
 
 
+MAX_DAILY_RAINFALL_MM = 2500.0
+MAX_RIVER_DISCHARGE_M3S = 150000.0
+
+
 class PredictionRequest(_BasePredictionRequest):
-    forecastRainfall: float = Field(default=0.0, ge=0, description="Forecast next 24h rainfall in mm")
+    rainfall: float = Field(
+        ge=0,
+        le=MAX_DAILY_RAINFALL_MM,
+        allow_inf_nan=False,
+        description="Current daily rainfall in mm (0 to 2500 mm)",
+    )
+    forecastRainfall: float = Field(
+        default=0.0,
+        ge=0,
+        le=MAX_DAILY_RAINFALL_MM,
+        allow_inf_nan=False,
+        description="Forecast next 24h rainfall in mm (0 to 2500 mm)",
+    )
     riverDischargeM3s: float | None = Field(
         default=None,
         ge=0,
-        description="Modelled river discharge in m3/s (Open-Meteo GloFAS / CWC scale)",
+        le=MAX_RIVER_DISCHARGE_M3S,
+        allow_inf_nan=False,
+        description="Modelled river discharge in m3/s (0 to 150000 m3/s)",
     )
     riverLevel: float | None = Field(
         default=None,
         ge=0,
+        le=MAX_RIVER_DISCHARGE_M3S,
+        allow_inf_nan=False,
         deprecated=True,
         description="Deprecated alias for riverDischargeM3s (m3/s); retained for one release.",
     )
+    temperature: float | None = Field(default=None, ge=-20.0, le=60.0, allow_inf_nan=False)
+    humidity: float | None = Field(default=None, ge=0, le=100, allow_inf_nan=False)
+    soilMoisture: float | None = Field(default=None, ge=0, le=100, allow_inf_nan=False)
     month: int | None = Field(default=None, ge=1, le=12, description="Optional observation month (1-12)")
 
     # Optional multi-day hydrological & meteorological history fields
-    rainfallLag1d: float | None = Field(default=None, ge=0)
-    rainfallLag2d: float | None = Field(default=None, ge=0)
-    rainfallLag3d: float | None = Field(default=None, ge=0)
-    rainfallLag7d: float | None = Field(default=None, ge=0)
-    rainfall3d: float | None = Field(default=None, ge=0)
-    rainfall7d: float | None = Field(default=None, ge=0)
-    rainfall14d: float | None = Field(default=None, ge=0)
-    rainfallMax7d: float | None = Field(default=None, ge=0)
+    rainfallLag1d: float | None = Field(default=None, ge=0, le=MAX_DAILY_RAINFALL_MM, allow_inf_nan=False)
+    rainfallLag2d: float | None = Field(default=None, ge=0, le=MAX_DAILY_RAINFALL_MM, allow_inf_nan=False)
+    rainfallLag3d: float | None = Field(default=None, ge=0, le=MAX_DAILY_RAINFALL_MM, allow_inf_nan=False)
+    rainfallLag7d: float | None = Field(default=None, ge=0, le=MAX_DAILY_RAINFALL_MM, allow_inf_nan=False)
+    rainfall3d: float | None = Field(default=None, ge=0, le=MAX_DAILY_RAINFALL_MM * 3, allow_inf_nan=False)
+    rainfall7d: float | None = Field(default=None, ge=0, le=MAX_DAILY_RAINFALL_MM * 7, allow_inf_nan=False)
+    rainfall14d: float | None = Field(default=None, ge=0, le=MAX_DAILY_RAINFALL_MM * 14, allow_inf_nan=False)
+    rainfallMax7d: float | None = Field(default=None, ge=0, le=MAX_DAILY_RAINFALL_MM, allow_inf_nan=False)
     dryDays7d: int | None = Field(default=None, ge=0, le=7)
-    consecutiveRainyDays: int | None = Field(default=None, ge=0)
-    riverDischargeLag1d: float | None = Field(default=None, ge=0)
-    riverDischarge3d: float | None = Field(default=None, ge=0)
-    riverDischarge7d: float | None = Field(default=None, ge=0)
-    temperatureLag1d: float | None = None
-    temperature3d: float | None = None
-    temperature7d: float | None = None
-    humidityLag1d: float | None = Field(default=None, ge=0, le=100)
-    humidity3d: float | None = Field(default=None, ge=0, le=100)
-    humidity7d: float | None = Field(default=None, ge=0, le=100)
-    soilMoistureLag1d: float | None = Field(default=None, ge=0, le=100)
-    soilMoisture3d: float | None = Field(default=None, ge=0, le=100)
-    soilMoisture7d: float | None = Field(default=None, ge=0, le=100)
+    consecutiveRainyDays: int | None = Field(default=None, ge=0, le=365)
+    riverDischargeLag1d: float | None = Field(default=None, ge=0, le=MAX_RIVER_DISCHARGE_M3S, allow_inf_nan=False)
+    riverDischarge3d: float | None = Field(default=None, ge=0, le=MAX_RIVER_DISCHARGE_M3S, allow_inf_nan=False)
+    riverDischarge7d: float | None = Field(default=None, ge=0, le=MAX_RIVER_DISCHARGE_M3S, allow_inf_nan=False)
+    temperatureLag1d: float | None = Field(default=None, ge=-20.0, le=60.0, allow_inf_nan=False)
+    temperature3d: float | None = Field(default=None, ge=-20.0, le=60.0, allow_inf_nan=False)
+    temperature7d: float | None = Field(default=None, ge=-20.0, le=60.0, allow_inf_nan=False)
+    humidityLag1d: float | None = Field(default=None, ge=0, le=100, allow_inf_nan=False)
+    humidity3d: float | None = Field(default=None, ge=0, le=100, allow_inf_nan=False)
+    humidity7d: float | None = Field(default=None, ge=0, le=100, allow_inf_nan=False)
+    soilMoistureLag1d: float | None = Field(default=None, ge=0, le=100, allow_inf_nan=False)
+    soilMoisture3d: float | None = Field(default=None, ge=0, le=100, allow_inf_nan=False)
+    soilMoisture7d: float | None = Field(default=None, ge=0, le=100, allow_inf_nan=False)
 
     @field_validator("district")
     @classmethod
@@ -131,9 +160,96 @@ DEFAULT_THRESHOLDS = {"moderate": 0.03, "high": 0.10, "extreme": 0.25}
 ML_BLEND_WEIGHT = 0.45
 PHYSICAL_BLEND_WEIGHT = 0.55
 
+PREDICT_MAX_REQUESTS = 120
+PREDICT_LIVE_MAX_REQUESTS = 60
+PREDICT_RATE_WINDOW_SECONDS = 60
+_local_predict_buckets: dict[tuple[str, str], list[float]] = {}
 
-def _current_timestamp() -> pd.Timestamp:
-    return pd.Timestamp.now("UTC")
+
+def _resolve_client_ip(request: Request) -> str:
+    try:
+        from backend.rate_limit import get_client_ip as shared_get_client_ip
+
+        return shared_get_client_ip(request)
+    except ImportError:
+        pass
+
+    direct_host = request.client.host if request.client and request.client.host else "unknown"
+    trusted_raw = str(getattr(get_settings(), "TRUSTED_PROXIES", "") or os.getenv("TRUSTED_PROXIES", ""))
+    if trusted_raw and direct_host:
+        entries = [e.strip() for e in trusted_raw.split(",") if e.strip()]
+        trusted = "*" in entries or direct_host in entries
+        if not trusted:
+            try:
+                host_ip = ipaddress.ip_address(direct_host)
+                for entry in entries:
+                    if "/" in entry:
+                        try:
+                            if host_ip in ipaddress.ip_network(entry, strict=False):
+                                trusted = True
+                                break
+                        except ValueError:
+                            continue
+            except ValueError:
+                pass
+        if trusted:
+            xff = request.headers.get("x-forwarded-for", "")
+            if xff:
+                first_hop = xff.split(",")[0].strip()
+                if first_hop:
+                    return first_hop
+    return direct_host
+
+
+def _enforce_predict_rate_limit(request: Request, bucket: str, max_requests: int) -> None:
+    client_ip = _resolve_client_ip(request)
+    try:
+        from backend.rate_limit import get_rate_limiter
+
+        allowed, retry_after = get_rate_limiter().check(
+            bucket,
+            client_ip,
+            max_attempts=max_requests,
+            window_seconds=PREDICT_RATE_WINDOW_SECONDS,
+        )
+    except ImportError:
+        now = time.monotonic()
+        key = (bucket, client_ip)
+        active = [ts for ts in _local_predict_buckets.get(key, []) if now - ts < PREDICT_RATE_WINDOW_SECONDS]
+        if len(active) >= max_requests:
+            retry_after = max(1, math.ceil(PREDICT_RATE_WINDOW_SECONDS - (now - active[0])))
+            _local_predict_buckets[key] = active
+            allowed = False
+        else:
+            active.append(now)
+            _local_predict_buckets[key] = active
+            allowed = True
+            retry_after = 0
+
+    if not allowed:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=f"Rate limit exceeded for {bucket}. Retry in {retry_after} seconds.",
+            headers={"Retry-After": str(retry_after)},
+        )
+
+
+def reset_predict_rate_limit() -> None:
+    """Clear in-memory rate-limit counters (exposed for deterministic test isolation)."""
+    _local_predict_buckets.clear()
+    try:
+        from backend.rate_limit import reset_rate_limiter
+
+        reset_rate_limiter()
+    except ImportError:
+        pass
+
+
+reset_rate_limit = reset_predict_rate_limit
+
+
+def _current_timestamp():
+    return datetime.now(timezone.utc)
 
 
 def _allow_mock_fallback() -> bool:
@@ -326,8 +442,8 @@ def _inspect_feature_row(
 
     district_key = normalize_district(item.district)
     static = _district_static_features().get(district_key, {})
-    district_mapping = artifact["district_mapping"]
-    name_to_code = {normalize_district(str(name)): int(code) for code, name in district_mapping.items()}
+    helpers = _artifact_fast_helpers(artifact)
+    name_to_code = helpers["name_to_code"]
     if district_key not in name_to_code:
         raise UnknownDistrictError(f"District {district_key!r} is missing from artifact district_mapping.")
     district_encoded = name_to_code[district_key]
@@ -532,18 +648,60 @@ def _inspect_feature_row(
     if item.rainfall14d is not None:
         row["rainfall_14d_mm"] = float(item.rainfall14d)
 
-    feature_set = set(artifact["features"])
+    features: list[str] = helpers["features"]
+    feature_set: frozenset[str] = helpers["feature_set"]
     approximated_in_model = [feat for feat in approximated if feat in feature_set]
 
-    frame = pd.DataFrame([{feature: row.get(feature, np.nan) for feature in artifact["features"]}])
+    arr = np.empty((1, len(features)), dtype=np.float64)
+    for idx, feat in enumerate(features):
+        val = row.get(feat, np.nan)
+        arr[0, idx] = float(val) if val is not None else np.nan
 
-    scale_cols = artifact.get("scale_columns", [])
-    if scale_cols:
-        means = np.asarray(artifact["scale_means"])
-        scales = np.asarray(artifact["scale_scales"])
-        frame[scale_cols] = (frame[scale_cols].to_numpy() - means) / scales
+    scale_idx: np.ndarray = helpers["scale_idx"]
+    if scale_idx.size > 0:
+        arr[0, scale_idx] = (arr[0, scale_idx] - helpers["means"]) / helpers["scales"]
 
+    frame = pd.DataFrame(arr, columns=features, copy=False)
     return frame, approximated_in_model, req_warnings
+
+
+_ARTIFACT_HELPER_CACHE: dict[int, tuple[dict, dict]] = {}
+
+
+def _artifact_fast_helpers(artifact: dict) -> dict:
+    """Cache pre-normalised district map and numpy scaling vectors per loaded artifact instance."""
+    key = id(artifact)
+    cached = _ARTIFACT_HELPER_CACHE.get(key)
+    if cached is not None and cached[0] is artifact:
+        return cached[1]
+
+    features = list(artifact["features"])
+    feat_to_idx = {f: i for i, f in enumerate(features)}
+    scale_cols = artifact.get("scale_columns", []) or []
+    scale_idx = np.array([feat_to_idx[c] for c in scale_cols], dtype=np.intp)
+    means = np.asarray(artifact.get("scale_means", []), dtype=np.float64)
+    scales = np.asarray(artifact.get("scale_scales", []), dtype=np.float64)
+    name_to_code = {
+        normalize_district(str(name)): int(code)
+        for code, name in artifact["district_mapping"].items()
+    }
+    helpers = {
+        "features": features,
+        "feature_set": frozenset(features),
+        "scale_idx": scale_idx,
+        "means": means,
+        "scales": scales,
+        "name_to_code": name_to_code,
+    }
+    if len(_ARTIFACT_HELPER_CACHE) > 8:
+        _ARTIFACT_HELPER_CACHE.clear()
+    _ARTIFACT_HELPER_CACHE[key] = (artifact, helpers)
+    return helpers
+
+
+@lru_cache(maxsize=1)
+def _get_threadpool_controller() -> ThreadpoolController:
+    return ThreadpoolController()
 
 
 def _build_feature_row(item: PredictionRequest, artifact: dict) -> pd.DataFrame:
@@ -552,10 +710,28 @@ def _build_feature_row(item: PredictionRequest, artifact: dict) -> pd.DataFrame:
     return frame
 
 
+def _run_model_inference_sync(
+    item: PredictionRequest,
+    model_path: Path,
+) -> tuple[dict, float, list[str], list[str]]:
+    """Synchronous CPU-bound feature scaling and tree ensemble inference executed via threadpool.
+
+    Reuses a cached ``ThreadpoolController`` with ``limits=1`` so single-row tree
+    inference avoids both OpenMP multi-core spinlocks and repeated Windows DLL scans.
+    """
+    artifact = load_artifact(model_path)
+    frame, approximated_features, req_warnings = _inspect_feature_row(item, artifact)
+    with _get_threadpool_controller().limit(limits=1):
+        raw_prob = float(artifact["pipeline"].predict_proba(frame)[:, 1][0])
+    return artifact, raw_prob, approximated_features, req_warnings
+
+
 @router.post("/predict", response_model=PredictionResponse)
-async def predict(item: PredictionRequest):
+async def predict(item: PredictionRequest, request: Request):
     """Return flood risk prediction combining calibrated ML classification (0.45)
     with hydrological physical stress factors (0.55)."""
+    _enforce_predict_rate_limit(request, "predict", PREDICT_MAX_REQUESTS)
+
     raw_model_prob: float | None = None
     ml_factor_out: float | None = None
     physical_factor = round(_compute_physical_factor(item), 4)
@@ -565,10 +741,10 @@ async def predict(item: PredictionRequest):
     is_mock = False
 
     try:
-        artifact = load_artifact(MODEL_PATH)
+        artifact, raw_prob, approximated_features, req_warnings = await anyio.to_thread.run_sync(
+            _run_model_inference_sync, item, MODEL_PATH
+        )
         thresholds = artifact.get("risk_thresholds", DEFAULT_THRESHOLDS)
-        frame, approximated_features, req_warnings = _inspect_feature_row(item, artifact)
-        raw_prob = float(artifact["pipeline"].predict_proba(frame[artifact["features"]])[:, 1][0])
         raw_model_prob = raw_prob
 
         ml_factor = round(_compute_ml_factor(raw_prob, thresholds), 4)
@@ -625,9 +801,14 @@ async def predict(item: PredictionRequest):
 
 
 @router.get("/predict/live/{district_id}")
-async def get_district_live_telemetry(district_id: str, db: AsyncSession = Depends(get_db)):
+async def get_district_live_telemetry(
+    district_id: str,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+):
     """Fetch real-time live weather, 24h precipitation forecast, river discharge, and soil moisture
     for a specific district directly from Open-Meteo live streams."""
+    _enforce_predict_rate_limit(request, "predict_live", PREDICT_LIVE_MAX_REQUESTS)
     stmt = select(District).where(District.id == district_id)
     district = (await db.execute(stmt)).scalar_one_or_none()
 
