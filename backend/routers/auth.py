@@ -15,6 +15,8 @@ from backend.auth import (
     decode_token,
     get_current_user,
     hash_password,
+    is_token_invalidated_by_password_change,
+    next_utc_now,
     verify_password,
 )
 from backend.database import get_db
@@ -151,6 +153,13 @@ async def reset_password(body: ResetPasswordRequest, db: AsyncSession = Depends(
     if user is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
 
+    if is_token_invalidated_by_password_change(payload, user.password_changed_at):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Reset token has already been used or invalidated",
+        )
+
     user.hashed_password = hash_password(body.new_password)
+    user.password_changed_at = next_utc_now()
     await db.flush()
     return {"message": "Password updated. You can now log in with your new password."}

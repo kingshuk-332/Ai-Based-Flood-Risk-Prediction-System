@@ -1,9 +1,11 @@
-"""SQLAlchemy async engine, session factory, and declarative base."""
+"""SQLAlchemy async engine, session factory, declarative base, and startup migrations."""
 from __future__ import annotations
 
 from typing import Any
 
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import (
+    AsyncConnection,
     AsyncEngine,
     AsyncSession,
     async_sessionmaker,
@@ -41,6 +43,34 @@ def configure_database(database_url: str, **engine_kwargs: Any) -> AsyncEngine:
 class Base(DeclarativeBase):
     """Shared declarative base for all ORM models."""
     pass
+
+
+async def run_startup_migrations_conn(conn: AsyncConnection) -> None:
+    """Idempotent schema migrations executed on an active SQLAlchemy connection."""
+    dialect_name = conn.dialect.name
+    if dialect_name == "sqlite":
+        res = await conn.execute(text("PRAGMA table_info(users)"))
+        columns = {row[1] for row in res.fetchall()}
+        if columns and "password_changed_at" not in columns:
+            await conn.execute(text("ALTER TABLE users ADD COLUMN password_changed_at DATETIME"))
+
+
+async def run_startup_migrations(target_engine: AsyncEngine | None = None) -> None:
+    """Run idempotent startup migrations against ``target_engine`` (or default ``engine``)."""
+    active_engine = target_engine or engine
+    async with active_engine.begin() as conn:
+        await run_startup_migrations_conn(conn)
+
+
+async def init_db(target_engine: AsyncEngine | None = None) -> None:
+    """Create all ORM tables and apply idempotent startup migrations."""
+    import backend.models as _models
+
+    _ = _models
+    active_engine = target_engine or engine
+    async with active_engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+        await run_startup_migrations_conn(conn)
 
 
 async def get_db():

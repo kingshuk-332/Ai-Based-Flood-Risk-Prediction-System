@@ -17,6 +17,43 @@ from backend.database import get_db
 settings = get_settings()
 bearer_scheme = HTTPBearer(auto_error=False)
 
+_last_ts_us: int = 0
+
+
+def next_utc_now() -> datetime:
+    """Return a strictly monotonic UTC datetime with sub-second precision.
+
+    Steps by at least 10 microseconds on rapid back-to-back calls so tokens
+    minted immediately before a password reset are strictly ``< password_changed_at``
+    and tokens minted immediately after a reset are ``>= password_changed_at``.
+    """
+    global _last_ts_us
+    now_us = int(round(datetime.now(timezone.utc).timestamp() * 1_000_000))
+    if now_us <= _last_ts_us:
+        now_us = _last_ts_us + 10
+    _last_ts_us = now_us
+    return datetime.fromtimestamp(now_us / 1_000_000, tz=timezone.utc)
+
+
+def is_token_invalidated_by_password_change(
+    payload: dict,
+    password_changed_at: Optional[datetime],
+) -> bool:
+    """Return True if ``payload['iat']`` predates ``password_changed_at``."""
+    if password_changed_at is None:
+        return False
+    iat = payload.get("iat")
+    if not isinstance(iat, (int, float)):
+        return True
+    changed_dt = (
+        password_changed_at
+        if password_changed_at.tzinfo is not None
+        else password_changed_at.replace(tzinfo=timezone.utc)
+    )
+    iat_us = int(round(float(iat) * 1_000_000))
+    changed_us = int(round(changed_dt.timestamp() * 1_000_000))
+    return iat_us < changed_us
+
 
 # ---------------------------------------------------------------------------
 # Password helpers
@@ -42,7 +79,10 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -
             to_encode["typ"] = "password_reset"
         else:
             to_encode["typ"] = "access"
-    expire = datetime.now(timezone.utc) + (
+    issued_at = next_utc_now()
+    if "iat" not in to_encode:
+        to_encode["iat"] = issued_at.timestamp()
+    expire = issued_at + (
         expires_delta or timedelta(minutes=cfg.ACCESS_TOKEN_EXPIRE_MINUTES)
     )
     to_encode.update({"exp": expire})
@@ -107,6 +147,13 @@ async def get_current_user(
     user = result.scalar_one_or_none()
     if user is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
+
+    if is_token_invalidated_by_password_change(payload, user.password_changed_at):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Token invalidated by password change",
+        )
+
     return user
 
 
