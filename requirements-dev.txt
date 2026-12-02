@@ -1,0 +1,5 @@
+# Development and test dependencies (excluded from production runtime lockfiles)
+pytest==8.4.2
+pytest-asyncio==1.5.0
+pytest-randomly==5.1.0
+httpx==0.29.0
