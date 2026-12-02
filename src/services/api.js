@@ -144,11 +144,11 @@ export const api = {
   getModelStatus: () =>
     USE_DUMMY_DATA
       ? delay({
-          isAvailable: true,
-          modelStatus: 'Active ML Engine (Verified)',
+          isAvailable: false,
+          modelStatus: 'EXPERIMENTAL (Demo Mode)',
           algorithm: 'HistGradientBoostingClassifier (scikit-learn)',
-          modelVersion: 'HGB-v2.4-Hydrology',
-          lastTrained: '2026-08-15',
+          modelVersion: 'demo-offline',
+          lastTrained: null,
           trainRows: 54905,
           splitStrategy: 'temporal (train:2015-2021, val:2022-2023, test:2024-2025)',
           validationMetrics: {
@@ -171,21 +171,50 @@ export const api = {
         })
       : apiClient.get('/model/status').then((r) => r.data),
 
-  // Core ML prediction endpoint — POST payload matches the Prediction Panel form.
+  getDistrictLiveTelemetry: (districtId) =>
+    USE_DUMMY_DATA
+      ? delay({
+          district: districtId,
+          districtName: districtId,
+          rainfall: 20.0,
+          forecastRainfall: 25.0,
+          riverDischargeM3s: 1200.0,
+          temperature: 28.0,
+          humidity: 80.0,
+          soilMoisture: 45.0,
+          isLive: false,
+          reason: 'Offline demo mode active (VITE_USE_BACKEND=false)',
+          source: 'Demo Baseline',
+        })
+      : apiClient.get(`/predict/live/${encodeURIComponent(districtId)}`).then((r) => r.data),
+
+  // Core ML prediction endpoint — sends canonical `riverDischargeM3s` (m³/s).
   predictFloodRisk: (payload) => {
+    const riverDischargeM3s =
+      payload.riverDischargeM3s !== undefined
+        ? payload.riverDischargeM3s
+        : payload.riverLevel ?? 0
+    const normalizedPayload = {
+      district: payload.district,
+      rainfall: payload.rainfall,
+      riverDischargeM3s,
+      humidity: payload.humidity,
+      temperature: payload.temperature,
+      soilMoisture: payload.soilMoisture,
+      forecastRainfall: payload.forecastRainfall,
+    }
+
     if (USE_ML_API || !USE_DUMMY_DATA) {
-      return apiClient.post('/predict', payload).then((r) => r.data)
+      return apiClient.post('/predict', normalizedPayload).then((r) => r.data)
     }
     if (USE_DUMMY_DATA) {
-      const { rainfall = 0, riverLevel = 0, soilMoisture = 0, forecastRainfall = 0 } = payload
-      const score = Math.min(
-        99,
-        Math.round(
-          rainfall * 0.18 + riverLevel * 6 + soilMoisture * 0.25 + forecastRainfall * 0.15
-        )
-      )
+      const { rainfall = 0, soilMoisture = 0, forecastRainfall = 0 } = normalizedPayload
+      const rainScore = Math.min(45, (Math.max(rainfall, forecastRainfall * 0.9) / 200) * 45)
+      const dischargeScore = Math.min(40, (riverDischargeM3s / 30000) * 40)
+      const soilScore = Math.min(15, Math.max(0, ((soilMoisture / 100 - 0.2) / 0.35) * 15))
+      const score = Math.min(99, Math.max(2, Math.round(rainScore + dischargeScore + soilScore)))
       const risk =
-        score >= 80 ? 'extreme' : score >= 55 ? 'high' : score >= 30 ? 'moderate' : 'safe'
+        score >= 75 ? 'extreme' : score >= 50 ? 'high' : score >= 25 ? 'moderate' : 'safe'
       const recommendations = {
         extreme: 'Evacuate low-lying areas immediately and move to the nearest designated shelter.',
         high: 'Prepare for possible evacuation. Move valuables and livestock to higher ground.',
@@ -196,14 +225,15 @@ export const api = {
         {
           floodProbability: score,
           riskCategory: risk,
-          confidence: Math.round(85 + Math.random() * 10),
           recommendation: recommendations[risk],
-          modelStatus: 'demo_frontend',
+          modelStatus: 'EXPERIMENTAL (Demo Heuristic)',
+          isMock: true,
+          inputQuality: 'approximated',
         },
         900
       )
     }
-    return apiClient.post('/predict', payload).then((r) => r.data)
+    return apiClient.post('/predict', normalizedPayload).then((r) => r.data)
   },
 }
 

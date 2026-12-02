@@ -8,19 +8,18 @@ Fails closed with HTTP 503 if the artifact is missing, corrupt, or invalid, unle
 from __future__ import annotations
 
 import asyncio
-from pathlib import Path
 from functools import lru_cache
 import logging
 import os
+from pathlib import Path
 
-from datetime import datetime, timezone
+from fastapi import APIRouter, Depends
+from fastapi.responses import JSONResponse
 import httpx
 import numpy as np
 import pandas as pd
+from pydantic import Field, field_validator, model_validator
 import sklearn
-from fastapi import APIRouter, Depends
-from fastapi.responses import JSONResponse
-from pydantic import Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -37,14 +36,64 @@ from ml.district import UnknownDistrictError, normalize_district
 
 
 class PredictionRequest(_BasePredictionRequest):
+    forecastRainfall: float = Field(default=0.0, ge=0, description="Forecast next 24h rainfall in mm")
+    riverDischargeM3s: float | None = Field(
+        default=None,
+        ge=0,
+        description="Modelled river discharge in m3/s (Open-Meteo GloFAS / CWC scale)",
+    )
+    riverLevel: float | None = Field(
+        default=None,
+        ge=0,
+        deprecated=True,
+        description="Deprecated alias for riverDischargeM3s (m3/s); retained for one release.",
+    )
+    month: int | None = Field(default=None, ge=1, le=12, description="Optional observation month (1-12)")
+
+    # Optional multi-day hydrological & meteorological history fields
+    rainfallLag1d: float | None = Field(default=None, ge=0)
+    rainfallLag2d: float | None = Field(default=None, ge=0)
+    rainfallLag3d: float | None = Field(default=None, ge=0)
+    rainfallLag7d: float | None = Field(default=None, ge=0)
+    rainfall3d: float | None = Field(default=None, ge=0)
+    rainfall7d: float | None = Field(default=None, ge=0)
+    rainfall14d: float | None = Field(default=None, ge=0)
+    rainfallMax7d: float | None = Field(default=None, ge=0)
+    dryDays7d: int | None = Field(default=None, ge=0, le=7)
+    consecutiveRainyDays: int | None = Field(default=None, ge=0)
+    riverDischargeLag1d: float | None = Field(default=None, ge=0)
+    riverDischarge3d: float | None = Field(default=None, ge=0)
+    riverDischarge7d: float | None = Field(default=None, ge=0)
+    temperatureLag1d: float | None = None
+    temperature3d: float | None = None
+    temperature7d: float | None = None
+    humidityLag1d: float | None = Field(default=None, ge=0, le=100)
+    humidity3d: float | None = Field(default=None, ge=0, le=100)
+    humidity7d: float | None = Field(default=None, ge=0, le=100)
+    soilMoistureLag1d: float | None = Field(default=None, ge=0, le=100)
+    soilMoisture3d: float | None = Field(default=None, ge=0, le=100)
+    soilMoisture7d: float | None = Field(default=None, ge=0, le=100)
+
     @field_validator("district")
     @classmethod
     def _validate_district(cls, value: str) -> str:
         normalize_district(value)
         return value
 
+    @model_validator(mode="before")
+    @classmethod
+    def _resolve_deprecated_river_level(cls, data):
+        if isinstance(data, dict) and data.get("riverDischargeM3s") is None and data.get("riverLevel") is not None:
+            return {**data, "riverDischargeM3s": data["riverLevel"]}
+        return data
+
 
 class PredictionResponse(_BasePredictionResponse):
+    physicalFactor: float | None = None
+    mlFactor: float | None = None
+    inputQuality: str = "approximated"
+    approximatedFeatures: list[str] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
     isMock: bool = False
 
 
@@ -54,6 +103,7 @@ class ModelStatusResponse(_BaseModelStatusResponse):
     runtimeSklearnVersion: str | None = None
     sklearnVersionMismatch: bool = False
     warnings: list[str] = Field(default_factory=list)
+
 
 router = APIRouter(tags=["Prediction"])
 logger = logging.getLogger("routers.predict")
@@ -77,13 +127,13 @@ DIRECTIVES = {
     "extreme": "Evacuation protocols active for low-lying char reaches. Activate emergency shelters and backup radio communications.",
 }
 
-# Single source of truth for operational risk thresholds across the application.
-# Flood events in Assam occur on ~5% of historical district-days, so raw model
-# probabilities rarely exceed 0.20-0.30 even during active inundation events.
-# - Moderate (>= 0.03 / 3%): ~10x above the typical dry day baseline (~0.26%).
-# - High (>= 0.10 / 10%): Corresponds to the upper 50% of genuine flood days.
-# - Extreme (>= 0.25 / 25%): Corresponds to the top 25% of catastrophic flood events.
 DEFAULT_THRESHOLDS = {"moderate": 0.03, "high": 0.10, "extreme": 0.25}
+ML_BLEND_WEIGHT = 0.45
+PHYSICAL_BLEND_WEIGHT = 0.55
+
+
+def _current_timestamp() -> pd.Timestamp:
+    return pd.Timestamp.now("UTC")
 
 
 def _allow_mock_fallback() -> bool:
@@ -164,9 +214,7 @@ async def get_model_status():
 
 @lru_cache(maxsize=1)
 def _district_static_features() -> dict:
-    """Real per-district static geography features (elevation, slope, river
-    density) joined from the dataset — used to fill in the model's
-    engineered features that a single live request can't supply."""
+    """Real per-district static geography features (elevation, slope, river density)."""
     dem_path = PROJECT_ROOT / "dataset" / "Assam_Static_DEM_Features.csv"
     river_path = PROJECT_ROOT / "dataset" / "Assam_River_Features.csv"
     lookup = {}
@@ -191,6 +239,7 @@ def _district_static_features() -> dict:
 
 
 def _category(probability: float, thresholds: dict) -> str:
+    """Single source of truth mapping probability (0..1) to 4-tier flood risk category."""
     if probability < thresholds["moderate"]:
         return "safe"
     if probability < thresholds["high"]:
@@ -200,40 +249,81 @@ def _category(probability: float, thresholds: dict) -> str:
     return "extreme"
 
 
-def _score_to_category(score: float) -> str:
-    """Categorize calibrated 0-100 flood risk score into standard 4-tier disaster warning levels."""
-    if score >= 75.0:
-        return "extreme"
-    if score >= 50.0:
-        return "high"
-    if score >= 25.0:
-        return "moderate"
-    return "safe"
+def _compute_physical_factor(item: PredictionRequest) -> float:
+    """Monotonic hydrological stress factor in [0.0, 1.0] combining rainfall, discharge, and soil moisture."""
+    rainfall = float(item.rainfall)
+    forecast = float(item.forecastRainfall if item.forecastRainfall is not None else rainfall)
+    effective_rain = 0.80 * rainfall + 0.20 * max(rainfall, forecast)
+
+    if effective_rain <= 15.0:
+        rain_stress = (effective_rain / 15.0) * 0.02
+    elif effective_rain <= 65.0:
+        rain_stress = 0.02 + ((effective_rain - 15.0) / 50.0) * 0.12
+    elif effective_rain <= 150.0:
+        rain_stress = 0.14 + ((effective_rain - 65.0) / 85.0) * 0.36
+    else:
+        rain_stress = min(1.0, 0.50 + ((effective_rain - 150.0) / 150.0) * 0.50)
+
+    discharge = float(item.riverDischargeM3s or 0.0)
+    if discharge <= 2000.0:
+        river_stress = (discharge / 2000.0) * 0.02
+    elif discharge <= 10000.0:
+        river_stress = 0.02 + ((discharge - 2000.0) / 8000.0) * 0.12
+    elif discharge <= 25000.0:
+        river_stress = 0.14 + ((discharge - 10000.0) / 15000.0) * 0.36
+    else:
+        river_stress = min(1.0, 0.50 + ((discharge - 25000.0) / 15000.0) * 0.50)
+
+    soil_frac = (item.soilMoisture / 100.0) if item.soilMoisture is not None else 0.40
+    if soil_frac <= 0.30:
+        soil_stress = 0.0
+    else:
+        soil_stress = min(1.0, (soil_frac - 0.30) / 0.25)
+
+    return float(0.50 * rain_stress + 0.40 * river_stress + 0.10 * soil_stress)
+
+
+def _compute_ml_factor(raw_prob: float, thresholds: dict) -> float:
+    """Monotonic mapping of calibrated model probability onto the [0.0, 1.0] risk factor scale."""
+    mod_cut = float(thresholds.get("moderate", 0.03))
+    high_cut = float(thresholds.get("high", 0.10))
+    ext_cut = float(thresholds.get("extreme", 0.25))
+
+    if raw_prob <= mod_cut:
+        return (raw_prob / max(mod_cut, 1e-6)) * mod_cut
+    if raw_prob <= high_cut:
+        return mod_cut + ((raw_prob - mod_cut) / max(high_cut - mod_cut, 1e-6)) * (0.55 - mod_cut)
+    if raw_prob <= ext_cut:
+        return 0.55 + ((raw_prob - high_cut) / max(ext_cut - high_cut, 1e-6)) * 0.35
+    return min(1.0, 0.90 + ((raw_prob - ext_cut) / 0.15) * 0.10)
 
 
 def _mock_probability(item: PredictionRequest) -> float:
-    """Demo-only fallback — not a trained model. Only used if the trained
-    artifact is missing entirely (run ml/train_from_preprocessed.py)."""
-    effective_rain = max(item.rainfall, (item.forecastRainfall or 0) * 0.9)
-    rain_score = min(45.0, (effective_rain / 200.0) * 45.0)
-    river_score = min(40.0, ((item.riverLevel or 0) / 30000.0) * 40.0)
-    soil_frac = (item.soilMoisture / 100.0) if item.soilMoisture is not None else 0.45
-    soil_score = min(15.0, max(0.0, (soil_frac - 0.20) / 0.35) * 15.0)
-    score = rain_score + river_score + soil_score
-    return float(np.clip(score / 100.0, 0.02, 0.99))
+    """Explicit opt-in fallback used ONLY when ALLOW_MOCK_FALLBACK=true."""
+    return float(np.clip(_compute_physical_factor(item), 0.005, 0.99))
 
 
-def _build_feature_row(item: PredictionRequest, artifact: dict) -> pd.DataFrame:
-    """Build a single-row feature frame matching the trained model's exact
-    schema (see ml/train_from_preprocessed.py / dataset_info.json), then
-    apply the same StandardScaler used at training time.
+def _monsoon_phase_for_month(month: int) -> int:
+    """Match exact encoding in ml/rebuild_preprocessed_with_extra_features.py."""
+    if month in (5, 6):
+        return 0
+    if month in (7, 8):
+        return 1
+    if month in (9, 10, 11):
+        return 2
+    return 0
 
-    The live form only supplies a single point-in-time rainfall reading,
-    not a rolling history, so multi-day lag/rolling features are
-    approximated from that single value plus the forecast figure within
-    physically-grounded historical distributions.
-    """
-    now = pd.Timestamp.now()
+
+def _inspect_feature_row(
+    item: PredictionRequest,
+    artifact: dict,
+) -> tuple[pd.DataFrame, list[str], list[str]]:
+    """Build single-row scaled feature DataFrame plus (approximated_features, warnings)."""
+    now = _current_timestamp()
+    month = int(item.month if item.month is not None else now.month)
+    monsoon_phase = _monsoon_phase_for_month(month)
+    req_warnings: list[str] = [] if month in (5, 6, 7, 8, 9, 10) else ["off-season input"]
+
     district_key = normalize_district(item.district)
     static = _district_static_features().get(district_key, {})
     district_mapping = artifact["district_mapping"]
@@ -242,92 +332,208 @@ def _build_feature_row(item: PredictionRequest, artifact: dict) -> pd.DataFrame:
         raise UnknownDistrictError(f"District {district_key!r} is missing from artifact district_mapping.")
     district_encoded = name_to_code[district_key]
 
+    approximated: list[str] = []
     rainfall = float(item.rainfall)
     forecast = float(item.forecastRainfall if item.forecastRainfall is not None else rainfall)
-    rainfall_lag_1d = rainfall
 
-    # Season / monsoon phase calculation: default to peak monsoon (July, month=7)
-    # for single-point risk assessment if current month is outside monsoon
-    month = now.month if now.month in (5, 6, 7, 8, 9, 10) else 7
-    if month in (5, 6):
-        monsoon_phase = 0
-    elif month in (7, 8):
-        monsoon_phase = 1
+    core_rain_history_given = all(
+        v is not None
+        for v in (item.rainfallLag1d, item.rainfallLag2d, item.rainfall3d, item.rainfall7d, item.rainfall14d)
+    )
+
+    if item.rainfallLag1d is not None:
+        lag_1d = float(item.rainfallLag1d)
+        rain_change_1d = rainfall - lag_1d
     else:
-        monsoon_phase = 2
+        lag_1d = rainfall * 0.85
+        rain_change_1d = rainfall - lag_1d
+        approximated.append("rainfall_lag_1d")
+        approximated.append("rainfall_change_1d")
 
-    # Temperature in Assam during monsoon ranges 20-35°C
-    raw_temp = item.temperature if item.temperature is not None else 28.0
-    temperature = float(np.clip(raw_temp, 18.0, 38.0))
-
-    # Humidity: default 85% if missing
-    raw_humidity = item.humidity if item.humidity is not None else 85.0
-    humidity = float(np.clip(raw_humidity, 50.0, 98.0))
-
-    # Consecutive rainy days & dry days estimate within historical bounds
-    if rainfall > 100 or forecast > 100:
-        consecutive_rainy = 8
-        dry_days = 0
-    elif rainfall > 50 or forecast > 50:
-        consecutive_rainy = 5
-        dry_days = 0
-    elif rainfall > 10:
-        consecutive_rainy = 3
-        dry_days = 1
-    elif rainfall > 0:
-        consecutive_rainy = 1
-        dry_days = 3
+    if item.rainfallLag2d is not None:
+        lag_2d = float(item.rainfallLag2d)
     else:
+        lag_2d = rainfall * 0.70
+        approximated.append("rainfall_lag_2d")
+
+    if item.rainfallLag3d is not None:
+        lag_3d = float(item.rainfallLag3d)
+    elif core_rain_history_given:
+        lag_3d = max(0.0, float(item.rainfall7d - item.rainfall3d) / 4.0)  # type: ignore[operator]
+    else:
+        lag_3d = rainfall * 0.60
+        approximated.append("rainfall_lag_3d")
+
+    if item.rainfallLag7d is not None:
+        lag_7d = float(item.rainfallLag7d)
+    elif core_rain_history_given:
+        lag_7d = max(0.0, float(item.rainfall14d - item.rainfall7d) / 7.0)  # type: ignore[operator]
+    else:
+        lag_7d = rainfall * 0.45
+        approximated.append("rainfall_lag_7d")
+
+    if item.rainfall3d is not None:
+        rolling_3d = float(item.rainfall3d)
+    else:
+        rolling_3d = min(500.0, rainfall + lag_1d + lag_2d)
+        approximated.append("rainfall_rolling_3d")
+
+    if item.rainfall7d is not None:
+        rolling_7d = float(item.rainfall7d)
+    else:
+        rolling_7d = min(1000.0, rolling_3d + 2.0 * max(rainfall, forecast))
+        approximated.append("rainfall_rolling_7d")
+
+    if item.rainfallMax7d is not None:
+        max_7d = float(item.rainfallMax7d)
+    elif core_rain_history_given:
+        max_7d = max(rainfall, lag_1d, lag_2d, lag_3d, rolling_7d / 7.0)
+    else:
+        max_7d = min(350.0, max(rainfall, lag_1d))
+        approximated.append("rainfall_max_7d")
+
+    if item.consecutiveRainyDays is not None and item.dryDays7d is not None:
+        consecutive_rainy = int(item.consecutiveRainyDays)
+        dry_days = int(item.dryDays7d)
+    elif core_rain_history_given:
+        recent_days = [rainfall, lag_1d, lag_2d, lag_3d]
         consecutive_rainy = 0
-        dry_days = 7
+        for val in recent_days:
+            if val >= 2.5:
+                consecutive_rainy += 1
+            else:
+                break
+        dry_days = sum(1 for val in recent_days if val < 2.5)
+    else:
+        if rainfall > 100:
+            consecutive_rainy, dry_days = 8, 0
+        elif rainfall > 50:
+            consecutive_rainy, dry_days = 5, 0
+        elif rainfall > 10:
+            consecutive_rainy, dry_days = 3, 1
+        elif rainfall > 0:
+            consecutive_rainy, dry_days = 1, 3
+        else:
+            consecutive_rainy, dry_days = 0, 7
+        approximated.extend(["dry_days_7d", "consecutive_rainy_days"])
 
-    # Rolling rainfall approximations bounded to training set bounds
-    rolling_3d = min(500.0, rainfall + 1.5 * forecast)
-    rolling_7d = min(1000.0, rainfall * 2.0 + forecast * 3.0)
-    max_7d = min(350.0, max(rainfall, forecast))
+    if item.temperature is not None:
+        temperature = float(np.clip(item.temperature, 18.0, 38.0))
+    else:
+        temperature = 28.0
+        approximated.append("temperature_c")
+
+    temp_lag_1d = float(item.temperatureLag1d) if item.temperatureLag1d is not None else temperature
+    temp_3d = float(item.temperature3d) if item.temperature3d is not None else temperature
+    temp_7d = float(item.temperature7d) if item.temperature7d is not None else temperature
+    if item.temperature is None:
+        approximated.extend(["temperature_c_lag_1d", "temperature_c_rolling_3d", "temperature_c_rolling_7d"])
+
+    if item.humidity is not None:
+        humidity = float(np.clip(item.humidity, 50.0, 98.0))
+    else:
+        humidity = 85.0
+        approximated.append("humidity_pct")
+
+    hum_lag_1d = float(item.humidityLag1d) if item.humidityLag1d is not None else humidity
+    hum_3d = float(item.humidity3d) if item.humidity3d is not None else humidity
+    hum_7d = float(item.humidity7d) if item.humidity7d is not None else humidity
+    if item.humidity is None:
+        approximated.extend(["humidity_pct_lag_1d", "humidity_pct_rolling_3d", "humidity_pct_rolling_7d"])
+
+    if item.soilMoisture is not None:
+        soil_moisture_fraction = float(np.clip(item.soilMoisture / 100.0, 0.15, 0.55))
+    else:
+        soil_moisture_fraction = 0.40
+        approximated.append("soil_moisture_pct")
+
+    soil_lag_1d = (
+        float(np.clip(item.soilMoistureLag1d / 100.0, 0.15, 0.55))
+        if item.soilMoistureLag1d is not None
+        else soil_moisture_fraction
+    )
+    soil_3d = (
+        float(np.clip(item.soilMoisture3d / 100.0, 0.15, 0.55))
+        if item.soilMoisture3d is not None
+        else soil_moisture_fraction
+    )
+    soil_7d = (
+        float(np.clip(item.soilMoisture7d / 100.0, 0.15, 0.55))
+        if item.soilMoisture7d is not None
+        else soil_moisture_fraction
+    )
+    if item.soilMoisture is None:
+        approximated.extend(["soil_moisture_pct_lag_1d", "soil_moisture_pct_rolling_3d", "soil_moisture_pct_rolling_7d"])
+
+    if item.riverDischargeM3s is not None:
+        discharge_val = float(item.riverDischargeM3s)
+    else:
+        discharge_val = 0.0
+        approximated.append("river_discharge_m3s")
+
+    if item.riverDischargeLag1d is not None:
+        discharge_lag_1d = float(item.riverDischargeLag1d)
+    else:
+        discharge_lag_1d = discharge_val
+        approximated.append("river_discharge_m3s_lag_1d")
+
+    if item.riverDischarge3d is not None:
+        discharge_3d = float(item.riverDischarge3d)
+    else:
+        discharge_3d = discharge_val
+        approximated.append("river_discharge_m3s_rolling_3d")
+
+    if item.riverDischarge7d is not None:
+        discharge_7d = float(item.riverDischarge7d)
+    elif item.riverDischargeLag1d is not None and item.riverDischarge3d is not None:
+        discharge_7d = 0.5 * discharge_3d + 0.5 * discharge_lag_1d
+    else:
+        discharge_7d = discharge_val
+        approximated.append("river_discharge_m3s_rolling_7d")
 
     row = {
         "month": month,
-        "rainfall_mm": min(350.0, rainfall),
-        "rainfall_lag_1d": min(350.0, rainfall_lag_1d),
-        "rainfall_lag_2d": min(350.0, rainfall_lag_1d * 0.8),
-        "rainfall_lag_3d": min(350.0, rainfall_lag_1d * 0.7),
-        "rainfall_lag_7d": min(350.0, rainfall_lag_1d * 0.5),
-        "rainfall_rolling_3d": rolling_3d,
-        "rainfall_rolling_7d": rolling_7d,
-        "rainfall_max_7d": max_7d,
+        "rainfall_mm": min(500.0, rainfall),
+        "rainfall_lag_1d": min(500.0, lag_1d),
+        "rainfall_lag_2d": min(500.0, lag_2d),
+        "rainfall_lag_3d": min(500.0, lag_3d),
+        "rainfall_lag_7d": min(500.0, lag_7d),
+        "rainfall_rolling_3d": min(1000.0, rolling_3d),
+        "rainfall_rolling_7d": min(1500.0, rolling_7d),
+        "rainfall_max_7d": min(500.0, max_7d),
         "dry_days_7d": dry_days,
         "consecutive_rainy_days": consecutive_rainy,
-        "rainfall_percentile": float(np.clip(max(rainfall, forecast) / 150.0, 0.0, 1.0)),
+        "rainfall_percentile": float(np.clip(rainfall / 150.0, 0.0, 1.0)),
         "Mean_Elevation_m": static.get("Mean_Elevation_m", np.nan),
         "Mean_Slope_deg": static.get("Mean_Slope_deg", np.nan),
         "River_Density": static.get("River_Density", np.nan),
-        "rainfall_change_1d": 0.0,
-        "is_heavy_rain": int(rainfall > 64.5 or forecast > 64.5),
+        "rainfall_change_1d": rain_change_1d,
+        "is_heavy_rain": int(rainfall > 64.5),
         "sustained_heavy_rain": int(rolling_7d > 75.0),
         "monsoon_phase": monsoon_phase,
         "district_encoded": district_encoded,
-    }
-
-    # Soil moisture fraction (training set distribution: 0.15 - 0.55)
-    soil_moisture_fraction = (
-        float(np.clip(item.soilMoisture / 100.0, 0.15, 0.55))
-        if item.soilMoisture is not None else 0.45
-    )
-
-    discharge_val = float(item.riverLevel) if item.riverLevel is not None else np.nan
-    optional_inputs = {
-        "river_discharge_m3s": discharge_val,
-        "humidity_pct": humidity,
         "temperature_c": temperature,
+        "temperature_c_lag_1d": temp_lag_1d,
+        "temperature_c_rolling_3d": temp_3d,
+        "temperature_c_rolling_7d": temp_7d,
+        "humidity_pct": humidity,
+        "humidity_pct_lag_1d": hum_lag_1d,
+        "humidity_pct_rolling_3d": hum_3d,
+        "humidity_pct_rolling_7d": hum_7d,
         "soil_moisture_pct": soil_moisture_fraction,
+        "soil_moisture_pct_lag_1d": soil_lag_1d,
+        "soil_moisture_pct_rolling_3d": soil_3d,
+        "soil_moisture_pct_rolling_7d": soil_7d,
+        "river_discharge_m3s": discharge_val,
+        "river_discharge_m3s_lag_1d": discharge_lag_1d,
+        "river_discharge_m3s_rolling_3d": discharge_3d,
+        "river_discharge_m3s_rolling_7d": discharge_7d,
     }
-    for base_name, value in optional_inputs.items():
-        if base_name in artifact["features"]:
-            row[base_name] = value if value is not None else np.nan
-            row[f"{base_name}_lag_1d"] = row[base_name]
-            row[f"{base_name}_rolling_3d"] = row[base_name]
-            row[f"{base_name}_rolling_7d"] = row[base_name]
+    if item.rainfall14d is not None:
+        row["rainfall_14d_mm"] = float(item.rainfall14d)
+
+    feature_set = set(artifact["features"])
+    approximated_in_model = [feat for feat in approximated if feat in feature_set]
 
     frame = pd.DataFrame([{feature: row.get(feature, np.nan) for feature in artifact["features"]}])
 
@@ -337,72 +543,44 @@ def _build_feature_row(item: PredictionRequest, artifact: dict) -> pd.DataFrame:
         scales = np.asarray(artifact["scale_scales"])
         frame[scale_cols] = (frame[scale_cols].to_numpy() - means) / scales
 
+    return frame, approximated_in_model, req_warnings
+
+
+def _build_feature_row(item: PredictionRequest, artifact: dict) -> pd.DataFrame:
+    """Backward-compatible wrapper returning only the scaled DataFrame."""
+    frame, _, _ = _inspect_feature_row(item, artifact)
     return frame
 
 
 @router.post("/predict", response_model=PredictionResponse)
 async def predict(item: PredictionRequest):
-    """Return flood risk prediction. Combines trained ML classification with hydrological physical stress factors."""
-    raw_model_prob = None
-    calibrated_score = None
-
-    # Compute physical hydrological stress factors (0.0 to 1.0):
-    # - Rainfall: IMD standard (>64.5mm heavy, >115.5mm very heavy, >204.4mm extremely heavy)
-    effective_rain = max(item.rainfall, (item.forecastRainfall or 0) * 0.95)
-    if effective_rain <= 10.0:
-        rain_stress = effective_rain * 0.01  # 0 to 0.10
-    elif effective_rain <= 65.0:
-        rain_stress = 0.10 + ((effective_rain - 10.0) / 55.0) * 0.35  # 0.10 to 0.45
-    elif effective_rain <= 150.0:
-        rain_stress = 0.45 + ((effective_rain - 65.0) / 85.0) * 0.35  # 0.45 to 0.80
-    else:
-        rain_stress = min(1.0, 0.80 + ((effective_rain - 150.0) / 150.0) * 0.20)
-
-    # - River discharge (GloFAS / CWC modeled m3/s, Assam threshold ~10k-35k m3/s)
-    discharge = item.riverLevel or 0.0
-    if discharge <= 1000.0:
-        river_stress = (discharge / 1000.0) * 0.10
-    elif discharge <= 10000.0:
-        river_stress = 0.10 + ((discharge - 1000.0) / 9000.0) * 0.35
-    elif discharge <= 25000.0:
-        river_stress = 0.45 + ((discharge - 10000.0) / 15000.0) * 0.35
-    else:
-        river_stress = min(1.0, 0.80 + ((discharge - 25000.0) / 20000.0) * 0.20)
-
-    # - Soil moisture saturation (20% to 55%)
-    soil_frac = (item.soilMoisture / 100.0) if item.soilMoisture is not None else 0.45
-    soil_stress = max(0.0, min(1.0, (soil_frac - 0.20) / 0.35))
-
-    physical_factor = 0.50 * rain_stress + 0.40 * river_stress + 0.10 * soil_stress
-
+    """Return flood risk prediction combining calibrated ML classification (0.45)
+    with hydrological physical stress factors (0.55)."""
+    raw_model_prob: float | None = None
+    ml_factor_out: float | None = None
+    physical_factor = round(_compute_physical_factor(item), 4)
+    approximated_features: list[str] = []
+    month = int(item.month if item.month is not None else _current_timestamp().month)
+    req_warnings: list[str] = [] if month in (5, 6, 7, 8, 9, 10) else ["off-season input"]
     is_mock = False
+
     try:
         artifact = load_artifact(MODEL_PATH)
-        frame = _build_feature_row(item, artifact)
+        thresholds = artifact.get("risk_thresholds", DEFAULT_THRESHOLDS)
+        frame, approximated_features, req_warnings = _inspect_feature_row(item, artifact)
         raw_prob = float(artifact["pipeline"].predict_proba(frame[artifact["features"]])[:, 1][0])
         raw_model_prob = raw_prob
 
-        # ML Tree response mapping:
-        # - Dry baseline (~0.26%) maps to ~0.0
-        # - Moderate threshold (~3.0%) maps to ~0.35
-        # - High threshold (~10.0%) maps to ~0.70
-        # - Extreme threshold (~25.0%+) maps to 1.0
-        if raw_prob <= 0.03:
-            ml_factor = (raw_prob / 0.03) * 0.35
-        elif raw_prob <= 0.10:
-            ml_factor = 0.35 + ((raw_prob - 0.03) / 0.07) * 0.35
-        elif raw_prob <= 0.25:
-            ml_factor = 0.70 + ((raw_prob - 0.10) / 0.15) * 0.30
-        else:
-            ml_factor = min(1.0, 1.0 + (raw_prob - 0.25) * 0.5)
+        ml_factor = round(_compute_ml_factor(raw_prob, thresholds), 4)
+        ml_factor_out = ml_factor
 
-        # Combined calibrated risk score (0 to 100%)
-        calibrated_score = 45.0 * ml_factor + 55.0 * physical_factor
-        probability = float(np.clip(calibrated_score, 1.0, 99.0)) / 100.0
+        blended_prob = float(
+            np.clip(ML_BLEND_WEIGHT * ml_factor + PHYSICAL_BLEND_WEIGHT * physical_factor, 0.001, 0.99)
+        )
+        calibrated_score = round(blended_prob * 100.0, 2)
 
         artifact_status = str(artifact.get("status", "EXPERIMENTAL"))
         model_status = "EXPERIMENTAL" if "verified" in artifact_status.lower() else artifact_status
-        thresholds = artifact.get("risk_thresholds", DEFAULT_THRESHOLDS)
     except ArtifactValidationError as exc:
         if not _allow_mock_fallback():
             logger.error("Model artifact validation failed (failing closed with 503): %s", exc)
@@ -416,21 +594,27 @@ async def predict(item: PredictionRequest):
             )
         model_exists = MODEL_PATH.is_file()
         logger.warning("ALLOW_MOCK_FALLBACK=true active; serving explicit mock (%s)", exc)
-        probability = _mock_probability(item)
-        calibrated_score = probability * 100.0
+        blended_prob = _mock_probability(item)
+        calibrated_score = round(blended_prob * 100.0, 2)
         model_status = "Fallback Mode (No Model Found)" if not model_exists else "Fallback Mode (Artifact Invalid)"
         thresholds = DEFAULT_THRESHOLDS
+        approximated_features = ["mock_fallback"]
         is_mock = True
 
-    # Determine risk category consistently from the overall calibrated score
-    effective_score = calibrated_score if calibrated_score is not None else (probability * 100.0)
-    risk = _score_to_category(effective_score)
+    flood_prob_pct = round(calibrated_score, 1)
+    risk = _category(flood_prob_pct / 100.0, thresholds)
+    input_quality = "complete" if len(approximated_features) == 0 and not is_mock else "approximated"
 
     return PredictionResponse(
-        floodProbability=round(probability * 100, 1),
+        floodProbability=flood_prob_pct,
         riskCategory=risk,
         rawModelProbability=round(raw_model_prob * 100, 2) if raw_model_prob is not None else None,
-        calibratedScore=round(calibrated_score, 2) if calibrated_score is not None else None,
+        calibratedScore=calibrated_score,
+        physicalFactor=physical_factor,
+        mlFactor=ml_factor_out,
+        inputQuality=input_quality,
+        approximatedFeatures=approximated_features,
+        warnings=req_warnings,
         confidence=None,
         recommendation=RECOMMENDATIONS[risk],
         protocolDirective=DIRECTIVES[risk],
@@ -515,5 +699,3 @@ async def get_district_live_telemetry(district_id: str, db: AsyncSession = Depen
             "isLive": False,
             "source": "Historical Seasonal Baseline",
         }
-
-

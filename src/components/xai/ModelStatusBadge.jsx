@@ -1,10 +1,9 @@
 import { useState, useEffect } from 'react'
-import { Brain, Cpu, CheckCircle2, AlertTriangle, Info } from 'lucide-react'
+import { Brain, Cpu, Info } from 'lucide-react'
 import api from '@/services/api.js'
 
 export default function ModelStatusBadge({ className = '' }) {
   const [modelData, setModelData] = useState(null)
-  const [loading, setLoading] = useState(true)
   const [showTooltip, setShowTooltip] = useState(false)
 
   useEffect(() => {
@@ -21,18 +20,16 @@ export default function ModelStatusBadge({ className = '' }) {
           setModelData(null)
         }
       })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
     return () => {
       cancelled = true
     }
   }, [])
 
   const isMLActive = modelData?.isAvailable ?? false
+  const rawStatus = modelData?.modelStatus || (isMLActive ? 'EXPERIMENTAL' : 'Unavailable')
   const algorithm = modelData?.algorithm || 'HistGradientBoostingClassifier (scikit-learn)'
-  const modelVersion = modelData?.modelVersion || 'HGB-v2.4-Hydrology'
-  const lastTrained = modelData?.lastTrained || '2026-08-15'
+  const modelVersion = modelData?.modelVersion || 'experimental_baseline'
+  const lastTrained = modelData?.lastTrained || 'Not recorded'
   const valF1 = modelData?.validationMetrics?.f1_at_0_5
   const valRoc = modelData?.validationMetrics?.roc_auc
   const testF1 = modelData?.testMetrics?.f1_at_0_5
@@ -67,10 +64,12 @@ export default function ModelStatusBadge({ className = '' }) {
 
         {isMLActive ? <Brain className="h-3.5 w-3.5" /> : <Cpu className="h-3.5 w-3.5" />}
 
-        <span>{isMLActive ? 'Active ML Engine' : 'Heuristic Fallback'}</span>
-        <span className="font-mono text-[11px] opacity-80">
-          {hasMetrics ? `(Val F1: ${valF1.toFixed(3)})` : isMLActive ? '(Active)' : '(Offline)'}
-        </span>
+        <span>{isMLActive ? `ML Engine (${rawStatus})` : rawStatus}</span>
+        {hasMetrics && (
+          <span className="font-mono text-[11px] opacity-80">
+            (Val F1: {valF1.toFixed(3)})
+          </span>
+        )}
       </button>
 
       {/* Trust & Model Metadata Tooltip */}
@@ -81,7 +80,7 @@ export default function ModelStatusBadge({ className = '' }) {
               <Info className="h-3.5 w-3.5 text-eco-primary" />
               <span>Inference Pipeline</span>
             </span>
-            <span className="text-[10px] font-mono text-eco-muted">v{modelVersion}</span>
+            <span className="text-[10px] font-mono text-eco-muted">{modelVersion}</span>
           </div>
 
           <div className="space-y-1.5 text-[11px] text-eco-muted">
@@ -93,8 +92,8 @@ export default function ModelStatusBadge({ className = '' }) {
             </div>
             <div className="flex justify-between">
               <span>Status:</span>
-              <span className={`font-semibold ${isMLActive ? 'text-emerald-400' : 'text-amber-400'}`}>
-                {isMLActive ? 'Trained Model Active' : 'Physics/Rule-Based Heuristic'}
+              <span className={`font-semibold font-mono ${isMLActive ? 'text-amber-300' : 'text-amber-400'}`}>
+                {rawStatus}
               </span>
             </div>
             {hasMetrics ? (
@@ -121,7 +120,7 @@ export default function ModelStatusBadge({ className = '' }) {
               </div>
             )}
             <div className="flex justify-between">
-              <span>Last Model Check:</span>
+              <span>Trained At:</span>
               <span className="font-mono text-eco-text">{lastTrained}</span>
             </div>
             <div className="flex justify-between">
@@ -132,12 +131,11 @@ export default function ModelStatusBadge({ className = '' }) {
 
           <p className="text-[10px] text-eco-muted/80 pt-1 border-t border-eco-border">
             {isMLActive
-              ? 'HistGradientBoostingClassifier trained on decadal Assam hydrological dataset (NASA GPM, Open-Meteo, ASDMA historical labels).'
-              : 'Statistical heuristic using direct rainfall & river discharge thresholds.'}
+              ? 'Experimental calibrated classifier evaluated on temporal splits (NASA GPM, Open-Meteo river discharge m³/s, ASDMA labels).'
+              : 'Model artifact unavailable or invalid — predictions fail closed (503) unless ALLOW_MOCK_FALLBACK=true.'}
           </p>
         </div>
       )}
     </div>
   )
 }
-

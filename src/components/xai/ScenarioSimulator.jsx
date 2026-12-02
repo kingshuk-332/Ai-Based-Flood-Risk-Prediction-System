@@ -6,46 +6,54 @@ export default function ScenarioSimulator({
   baseline = {
     districtName: 'Dhemaji',
     rainfall: 140,
-    waterLevel: 6.8,
+    riverDischargeM3s: 15000,
     floodProbability: 72,
     risk: 'high',
   },
   className = '',
 }) {
   const [rainDelta, setRainDelta] = useState(30)
-  const [levelDelta, setLevelDelta] = useState(0.8)
+  const [dischargeDeltaM3s, setDischargeDeltaM3s] = useState(3000)
   const [durationHours, setDurationHours] = useState(12)
   const [soilSaturation, setSoilSaturation] = useState(true)
 
   const handleReset = () => {
     setRainDelta(0)
-    setLevelDelta(0)
+    setDischargeDeltaM3s(0)
     setDurationHours(12)
     setSoilSaturation(false)
   }
 
-  // Simulation calculation
-  const simRain = baseline.rainfall + rainDelta
-  const simLevel = Number((baseline.waterLevel + levelDelta).toFixed(1))
-  
-  const rainFactor = (simRain / 200) * 45
-  const levelFactor = (simLevel / 10) * 40
+  // Resolve baseline river discharge in m³/s (converting legacy staff-gauge m if supplied)
+  const baseDischargeM3s =
+    baseline.riverDischargeM3s !== undefined
+      ? Number(baseline.riverDischargeM3s)
+      : Math.round((Number(baseline.waterLevel) || 5.0) * 2000)
+
+  const simRain = Math.max(0, Number(baseline.rainfall || 0) + rainDelta)
+  const simDischargeM3s = Math.max(0, Math.round(baseDischargeM3s + dischargeDeltaM3s))
+
+  const rainFactor = Math.min(45, (simRain / 200) * 45)
+  const dischargeFactor = Math.min(40, (simDischargeM3s / 30000) * 40)
   const durationFactor = (durationHours / 48) * 10
   const soilBonus = soilSaturation ? 10 : 0
-  
-  const simProbability = Math.min(99, Math.max(5, Math.round(rainFactor + levelFactor + durationFactor + soilBonus)))
-  
+
+  const simProbability = Math.min(
+    99,
+    Math.max(2, Math.round(rainFactor + dischargeFactor + durationFactor + soilBonus))
+  )
+
   let simRisk = 'safe'
-  if (simProbability >= 80) simRisk = 'extreme'
-  else if (simProbability >= 60) simRisk = 'high'
-  else if (simProbability >= 35) simRisk = 'moderate'
+  if (simProbability >= 75) simRisk = 'extreme'
+  else if (simProbability >= 50) simRisk = 'high'
+  else if (simProbability >= 25) simRisk = 'moderate'
 
   const baseMeta = RISK_LEVELS[baseline.risk] || RISK_LEVELS.safe
   const simMeta = RISK_LEVELS[simRisk] || RISK_LEVELS.safe
   const probDelta = simProbability - baseline.floodProbability
 
   const rainPercent = (rainDelta / 150) * 100
-  const levelPercent = ((levelDelta - (-1.0)) / (3.0 - (-1.0))) * 100
+  const dischargePercent = ((dischargeDeltaM3s - -3000) / (25000 - -3000)) * 100
 
   return (
     <div className={`rounded-2xl border border-eco-border bg-eco-surface/80 backdrop-blur-md p-4 sm:p-5 ${className}`}>
@@ -57,10 +65,10 @@ export default function ScenarioSimulator({
           </span>
           <div>
             <h3 className="text-sm font-bold text-eco-text flex items-center gap-1.5">
-              <span>Scenario Simulator / "What-If" Engine</span>
+              <span>Scenario Simulator / &quot;What-If&quot; Engine</span>
             </h3>
             <p className="text-xs text-eco-muted">
-              Simulate extreme weather impact on {baseline.districtName || 'District'}
+              Simulate rainfall &amp; river discharge (m³/s) impact on {baseline.districtName || 'District'}
             </p>
           </div>
         </div>
@@ -90,7 +98,7 @@ export default function ScenarioSimulator({
             </span>
           </div>
           <p className="text-[11px] text-eco-muted font-mono mt-0.5">
-            {baseline.rainfall}mm · {baseline.waterLevel}m
+            {baseline.rainfall} mm · {baseDischargeM3s.toLocaleString()} m³/s
           </p>
         </div>
 
@@ -122,7 +130,7 @@ export default function ScenarioSimulator({
             </span>
           </div>
           <p className="text-[11px] text-eco-muted font-mono mt-0.5">
-            {simRain}mm (+{rainDelta}) · {simLevel}m (+{levelDelta > 0 ? `+${levelDelta}` : levelDelta})
+            {simRain} mm (+{rainDelta}) · {simDischargeM3s.toLocaleString()} m³/s ({dischargeDeltaM3s >= 0 ? `+${dischargeDeltaM3s.toLocaleString()}` : dischargeDeltaM3s.toLocaleString()})
           </p>
         </div>
       </div>
@@ -157,33 +165,33 @@ export default function ScenarioSimulator({
           </div>
         </div>
 
-        {/* River Water Level Slider */}
+        {/* River Discharge Slider (m³/s) */}
         <div className="space-y-1.5 rounded-xl border border-eco-border/40 bg-eco-bg/40 p-3">
           <div className="flex justify-between text-xs">
             <span className="flex items-center gap-1.5 text-eco-text font-medium">
               <Waves className="h-3.5 w-3.5 text-eco-primary" />
-              <span>River Stage Adjustment</span>
+              <span>River Discharge Adjustment (m³/s)</span>
             </span>
             <span className="font-mono font-bold text-eco-primary">
-              {levelDelta >= 0 ? `+${levelDelta.toFixed(1)}` : levelDelta.toFixed(1)} m
+              {dischargeDeltaM3s >= 0 ? `+${dischargeDeltaM3s.toLocaleString()}` : dischargeDeltaM3s.toLocaleString()} m³/s
             </span>
           </div>
           <input
             type="range"
-            min={-1.0}
-            max={3.0}
-            step={0.1}
-            value={levelDelta}
-            onChange={(e) => setLevelDelta(Number(e.target.value))}
+            min={-3000}
+            max={25000}
+            step={500}
+            value={dischargeDeltaM3s}
+            onChange={(e) => setDischargeDeltaM3s(Number(e.target.value))}
             style={{
-              background: `linear-gradient(to right, var(--eco-primary) 0%, var(--eco-primary) ${levelPercent}%, var(--slider-track, #0B5A47) ${levelPercent}%, var(--slider-track, #0B5A47) 100%)`,
+              background: `linear-gradient(to right, var(--eco-primary) 0%, var(--eco-primary) ${dischargePercent}%, var(--slider-track, #0B5A47) ${dischargePercent}%, var(--slider-track, #0B5A47) 100%)`,
             }}
             className="w-full h-2 rounded-full cursor-pointer accent-eco-primary"
           />
           <div className="flex justify-between text-[10px] font-mono text-eco-muted">
-            <span>-1.0 m</span>
-            <span>0.0 m</span>
-            <span>+3.0 m</span>
+            <span>-3,000 m³/s</span>
+            <span>0 m³/s</span>
+            <span>+25,000 m³/s</span>
           </div>
         </div>
 

@@ -42,6 +42,29 @@ METRICS = ROOT / "artifacts" / "experimental_baseline_metrics.json"
 TARGET = "flood_event_today"
 FIXED_PRECISION_TARGET = 0.20
 
+MONOTONIC_INCREASING_FEATURES = frozenset(
+    {
+        "rainfall_mm",
+        "rainfall_lag_1d",
+        "rainfall_lag_2d",
+        "rainfall_lag_3d",
+        "rainfall_lag_7d",
+        "rainfall_rolling_3d",
+        "rainfall_rolling_7d",
+        "rainfall_max_7d",
+        "consecutive_rainy_days",
+        "rainfall_percentile",
+        "rainfall_change_1d",
+        "is_heavy_rain",
+        "sustained_heavy_rain",
+        "river_discharge_m3s",
+        "river_discharge_m3s_lag_1d",
+        "river_discharge_m3s_rolling_3d",
+        "river_discharge_m3s_rolling_7d",
+    }
+)
+MONOTONIC_DECREASING_FEATURES = frozenset({"dry_days_7d"})
+
 
 def _load_scaler_columns() -> tuple[list[str], np.ndarray, np.ndarray]:
     """Return (columns, means, scales) for the feature columns used by the model."""
@@ -135,11 +158,16 @@ def main() -> None:
 
     scale_cols, means, scales = _load_scaler_columns()
 
+    monotonic_cst = [
+        1 if feat in MONOTONIC_INCREASING_FEATURES else (-1 if feat in MONOTONIC_DECREASING_FEATURES else 0)
+        for feat in features
+    ]
     base_model = HistGradientBoostingClassifier(
         max_iter=300,
         learning_rate=0.05,
         max_depth=6,
         l2_regularization=1.0,
+        monotonic_cst=monotonic_cst,
         random_state=42,
     )
     base_model.fit(train[features], train[TARGET])
