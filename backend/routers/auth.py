@@ -6,7 +6,7 @@ from collections import defaultdict
 from datetime import timedelta
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.auth import (
@@ -73,7 +73,8 @@ async def get_me(current_user: User = Depends(get_current_user)):
 @router.post("/login", response_model=AuthResponse)
 async def login(body: LoginRequest, request: Request, db: AsyncSession = Depends(get_db)):
     _enforce_rate_limit(request)
-    result = await db.execute(select(User).where(User.username == body.username))
+    norm_username = body.username.strip().lower()
+    result = await db.execute(select(User).where(func.lower(User.username) == norm_username))
     user = result.scalar_one_or_none()
 
     if user is None or not verify_password(body.password, user.hashed_password):
@@ -89,19 +90,22 @@ async def login(body: LoginRequest, request: Request, db: AsyncSession = Depends
 @router.post("/register", response_model=AuthResponse, status_code=status.HTTP_201_CREATED)
 async def register(body: RegisterRequest, request: Request, db: AsyncSession = Depends(get_db)):
     _enforce_rate_limit(request)
-    # Check for existing username
-    existing = await db.execute(select(User).where(User.username == body.username))
+    norm_username = body.username.strip().lower()
+    norm_email = str(body.email).strip().lower()
+
+    # Case-insensitive uniqueness check for username
+    existing = await db.execute(select(User).where(func.lower(User.username) == norm_username))
     if existing.scalar_one_or_none():
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Username already taken")
 
-    # Check for existing email
-    existing_email = await db.execute(select(User).where(User.email == body.email))
+    # Case-insensitive uniqueness check for email
+    existing_email = await db.execute(select(User).where(func.lower(User.email) == norm_email))
     if existing_email.scalar_one_or_none():
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email already registered")
 
     user = User(
-        username=body.username,
-        email=body.email,
+        username=norm_username,
+        email=norm_email,
         hashed_password=hash_password(body.password),
         role="user",  # New accounts are always regular users
     )
@@ -125,7 +129,8 @@ async def forgot_password(
 ):
     """Issue a short-lived password reset token and dispatch a transactional email."""
     _enforce_rate_limit(request)
-    result = await db.execute(select(User).where(User.email == body.email))
+    norm_email = str(body.email).strip().lower()
+    result = await db.execute(select(User).where(func.lower(User.email) == norm_email))
     user = result.scalar_one_or_none()
 
     # Always return 200 regardless of whether the email exists, so this
