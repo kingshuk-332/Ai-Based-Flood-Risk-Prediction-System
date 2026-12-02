@@ -20,6 +20,7 @@ from pathlib import Path
 import joblib
 import numpy as np
 import pandas as pd
+import sklearn
 from sklearn.calibration import CalibratedClassifierCV
 from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.frozen import FrozenEstimator
@@ -30,6 +31,8 @@ from sklearn.metrics import (
     precision_recall_fscore_support,
     roc_auc_score,
 )
+
+from ml.artifact import CANONICAL_SCHEMA_VERSION, save_canonical_artifact
 
 ROOT = Path(__file__).resolve().parent
 PREP = ROOT / "preprocessed_v2"
@@ -163,13 +166,16 @@ def main() -> None:
         "extreme": 0.25,
     }
 
+    model_name = "HistGradientBoostingClassifier + SigmoidCalibration (scikit-learn)"
     trained_at = pd.Timestamp.now("UTC").isoformat()
     results = {
         "status": (
             "EXPERIMENTAL — source labels require ASDMA coverage verification and "
             "rare-event precision remains modest; not an operational warning."
         ),
-        "model": "HistGradientBoostingClassifier + SigmoidCalibration (scikit-learn)",
+        "model": model_name,
+        "schema_version": CANONICAL_SCHEMA_VERSION,
+        "sklearn_version": sklearn.__version__,
         "target": TARGET,
         "split": info["split_strategy"],
         "train_rows": int(len(train)),
@@ -184,38 +190,39 @@ def main() -> None:
         ),
     }
 
-    ARTIFACT.parent.mkdir(parents=True, exist_ok=True)
-    joblib.dump(
-        {
-            "pipeline": calibrated_model,
-            "features": features,
-            "scale_columns": scale_cols,
-            "scale_means": means,
-            "scale_scales": scales,
-            "district_mapping": district_mapping,
-            "risk_thresholds": risk_thresholds,
-            "operating_threshold": operating_threshold,
-            "target": TARGET,
-            "status": "EXPERIMENTAL",
-            "trained_at": trained_at,
-            "metrics": results,
-            "trained_on": (
-                "Full enriched Assam flood dataset: rainfall (NASA GPM IMERG) + "
-                "temperature/humidity/soil moisture (Open-Meteo) + river discharge "
-                "(Open-Meteo modelled CWC) + ASDMA flood labels. "
-                "Temporal split: train 2015-2021 (SMOTE 0.35), val 2022-2023 (sigmoid calibration), "
-                "test 2024-2025. 36 features."
-            ),
-            "feature_sources": {
-                "rainfall": "NASA GPM IMERG via dataset/assam_flood_ml_dataset.csv",
-                "weather": "Open-Meteo API via dataset/Assam_Weather_Historical.csv",
-                "river_discharge": "Open-Meteo API via dataset/Assam_River_Historical.csv",
-                "labels": "ASDMA historical flood events via dataset/ASDMA_historical_flood_labels.csv",
-            },
+    artifact_payload = {
+        "schema_version": CANONICAL_SCHEMA_VERSION,
+        "sklearn_version": sklearn.__version__,
+        "model_name": model_name,
+        "trained_at": trained_at,
+        "metrics": results,
+        "pipeline": calibrated_model,
+        "features": features,
+        "scale_columns": scale_cols,
+        "scale_means": means,
+        "scale_scales": scales,
+        "district_mapping": district_mapping,
+        "risk_thresholds": risk_thresholds,
+        "operating_threshold": operating_threshold,
+        "target": TARGET,
+        "status": "EXPERIMENTAL",
+        "trained_on": (
+            "Full enriched Assam flood dataset: rainfall (NASA GPM IMERG) + "
+            "temperature/humidity/soil moisture (Open-Meteo) + river discharge "
+            "(Open-Meteo modelled CWC) + ASDMA flood labels. "
+            "Temporal split: train 2015-2021 (SMOTE 0.35), val 2022-2023 (sigmoid calibration), "
+            "test 2024-2025. 36 features."
+        ),
+        "feature_sources": {
+            "rainfall": "NASA GPM IMERG via dataset/assam_flood_ml_dataset.csv",
+            "weather": "Open-Meteo API via dataset/Assam_Weather_Historical.csv",
+            "river_discharge": "Open-Meteo API via dataset/Assam_River_Historical.csv",
+            "labels": "ASDMA historical flood events via dataset/ASDMA_historical_flood_labels.csv",
         },
-        ARTIFACT,
-    )
+    }
+    save_canonical_artifact(artifact_payload, ARTIFACT)
 
+    METRICS.parent.mkdir(parents=True, exist_ok=True)
     METRICS.write_text(json.dumps(results, indent=2), encoding="utf-8")
     print(json.dumps(results, indent=2))
 

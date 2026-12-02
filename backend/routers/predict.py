@@ -1,10 +1,9 @@
-"""ML prediction endpoint — uses the RandomForest model trained in
-ml/train_from_preprocessed.py on the properly preprocessed, SMOTE-balanced,
-temporally-split dataset (database_raw/data improved.zip).
+"""ML prediction endpoint — serves the canonical calibrated HistGradientBoosting
+artifact produced by ``ml/train_from_preprocessed.py`` via ``ml.artifact.load_artifact``
+(SHA-256 sidecar verified before unpickling, schema validated, cached in memory).
 
-Falls back to a clearly-labelled mock only if no trained artifact exists at
-FLOOD_MODEL_PATH — this should not happen after running
-`python ml/train_from_preprocessed.py` once.
+Fails closed with HTTP 503 if the artifact is missing, corrupt, or invalid, unless
+``ALLOW_MOCK_FALLBACK=true`` is explicitly set for local demo/testing.
 """
 from __future__ import annotations
 
@@ -12,26 +11,28 @@ import asyncio
 from pathlib import Path
 from functools import lru_cache
 import logging
+import os
 
-import json
 from datetime import datetime, timezone
 import httpx
 import numpy as np
 import pandas as pd
+import sklearn
 from fastapi import APIRouter, Depends
+from fastapi.responses import JSONResponse
+from pydantic import Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from pydantic import field_validator
 
 from backend.config import get_settings
 from backend.database import get_db
 from backend.models.district import District
 from backend.schemas.predict import (
-    ModelStatusResponse,
+    ModelStatusResponse as _BaseModelStatusResponse,
     PredictionRequest as _BasePredictionRequest,
-    PredictionResponse,
+    PredictionResponse as _BasePredictionResponse,
 )
+from ml.artifact import ArtifactValidationError, load_artifact
 from ml.district import UnknownDistrictError, normalize_district
 
 
@@ -41,6 +42,18 @@ class PredictionRequest(_BasePredictionRequest):
     def _validate_district(cls, value: str) -> str:
         normalize_district(value)
         return value
+
+
+class PredictionResponse(_BasePredictionResponse):
+    isMock: bool = False
+
+
+class ModelStatusResponse(_BaseModelStatusResponse):
+    schemaVersion: str | None = None
+    artifactSklearnVersion: str | None = None
+    runtimeSklearnVersion: str | None = None
+    sklearnVersionMismatch: bool = False
+    warnings: list[str] = Field(default_factory=list)
 
 router = APIRouter(tags=["Prediction"])
 logger = logging.getLogger("routers.predict")
@@ -73,52 +86,79 @@ DIRECTIVES = {
 DEFAULT_THRESHOLDS = {"moderate": 0.03, "high": 0.10, "extreme": 0.25}
 
 
+def _allow_mock_fallback() -> bool:
+    env_val = os.getenv("ALLOW_MOCK_FALLBACK")
+    if env_val is not None:
+        return env_val.strip().lower() in ("1", "true", "yes")
+    cfg_val = getattr(get_settings(), "ALLOW_MOCK_FALLBACK", None)
+    if isinstance(cfg_val, bool):
+        return cfg_val
+    if cfg_val is not None:
+        return str(cfg_val).strip().lower() in ("1", "true", "yes")
+    return False
+
+
 @router.get("/model/status", response_model=ModelStatusResponse)
 async def get_model_status():
-    """Return genuine model algorithm metadata, training metrics, and operational thresholds."""
-    is_model_present = MODEL_PATH.exists()
-    metrics = None
-    if METRICS_PATH.exists():
-        try:
-            metrics = json.loads(METRICS_PATH.read_text(encoding="utf-8"))
-        except Exception:
-            logger.exception("Failed to parse experimental_baseline_metrics.json")
-
-    last_trained_str = None
-    if is_model_present:
-        try:
-            mtime = MODEL_PATH.stat().st_mtime
-            last_trained_str = datetime.fromtimestamp(mtime, tz=timezone.utc).strftime("%Y-%m-%d")
-        except Exception:
-            last_trained_str = "2026-08-15"
-
-    if metrics:
+    """Return genuine model algorithm metadata, training metrics, and operational thresholds
+    derived directly from the validated canonical artifact."""
+    try:
+        artifact = load_artifact(MODEL_PATH)
+    except ArtifactValidationError as exc:
         return ModelStatusResponse(
-            isAvailable=is_model_present,
-            modelStatus="EXPERIMENTAL" if is_model_present else "Artifact Missing",
-            algorithm=metrics.get("model", "HistGradientBoostingClassifier (scikit-learn)"),
-            modelVersion="HGB-v2.4-Hydrology",
-            lastTrained=last_trained_str,
-            trainRows=metrics.get("train_rows", 54905),
-            splitStrategy=metrics.get("split", "temporal (train:2015-2021, val:2022-2023, test:2024-2025)"),
-            validationMetrics=metrics.get("validation"),
-            testMetrics=metrics.get("test"),
-            riskThresholds=metrics.get("risk_thresholds", DEFAULT_THRESHOLDS),
-            note=metrics.get("note", metrics.get("status")),
+            isAvailable=False,
+            modelStatus="Artifact Invalid",
+            algorithm="Unavailable (Artifact Invalid)",
+            modelVersion="unavailable",
+            lastTrained=None,
+            trainRows=None,
+            splitStrategy=None,
+            validationMetrics=None,
+            testMetrics=None,
+            riskThresholds=DEFAULT_THRESHOLDS,
+            note=str(exc),
+            runtimeSklearnVersion=sklearn.__version__,
+            sklearnVersionMismatch=False,
+            warnings=[str(exc)],
         )
 
+    metrics = artifact.get("metrics") or {}
+    artifact_sklearn = str(artifact["sklearn_version"])
+    runtime_sklearn = sklearn.__version__
+    version_mismatch = runtime_sklearn != artifact_sklearn
+    status_warnings: list[str] = []
+    if version_mismatch:
+        status_warnings.append(
+            f"scikit-learn version mismatch: artifact trained with {artifact_sklearn}, runtime has {runtime_sklearn}."
+        )
+
+    artifact_status = str(artifact.get("status", "EXPERIMENTAL"))
+    if "verified" in artifact_status.lower():
+        artifact_status = "EXPERIMENTAL"
+
+    note = metrics.get("note") or metrics.get("status")
+    if version_mismatch and note:
+        note = f"{note} | WARNING: {status_warnings[0]}"
+    elif version_mismatch:
+        note = f"WARNING: {status_warnings[0]}"
+
     return ModelStatusResponse(
-        isAvailable=is_model_present,
-        modelStatus="EXPERIMENTAL" if is_model_present else "Metrics Unavailable",
-        algorithm="HistGradientBoostingClassifier (scikit-learn)",
-        modelVersion="HGB-v2.4-Hydrology",
-        lastTrained=last_trained_str,
-        trainRows=None,
-        splitStrategy=None,
-        validationMetrics=None,
-        testMetrics=None,
-        riskThresholds=DEFAULT_THRESHOLDS,
-        note="Live metrics artifact not found on disk.",
+        isAvailable=True,
+        modelStatus=artifact_status,
+        algorithm=str(artifact["model_name"]),
+        modelVersion=f"schema-v{artifact['schema_version']}-sklearn-{artifact_sklearn}",
+        schemaVersion=str(artifact["schema_version"]),
+        artifactSklearnVersion=artifact_sklearn,
+        runtimeSklearnVersion=runtime_sklearn,
+        sklearnVersionMismatch=version_mismatch,
+        lastTrained=str(artifact["trained_at"]),
+        trainRows=metrics.get("train_rows"),
+        splitStrategy=metrics.get("split"),
+        validationMetrics=metrics.get("validation"),
+        testMetrics=metrics.get("test"),
+        riskThresholds=artifact.get("risk_thresholds", DEFAULT_THRESHOLDS),
+        note=note,
+        warnings=status_warnings,
     )
 
 
@@ -335,48 +375,52 @@ async def predict(item: PredictionRequest):
 
     physical_factor = 0.50 * rain_stress + 0.40 * river_stress + 0.10 * soil_stress
 
-    if MODEL_PATH.exists():
-        try:
-            from ml.pipeline import load_model
+    is_mock = False
+    try:
+        artifact = load_artifact(MODEL_PATH)
+        frame = _build_feature_row(item, artifact)
+        raw_prob = float(artifact["pipeline"].predict_proba(frame[artifact["features"]])[:, 1][0])
+        raw_model_prob = raw_prob
 
-            artifact = load_model(MODEL_PATH)
-            frame = _build_feature_row(item, artifact)
-            raw_prob = float(artifact["pipeline"].predict_proba(frame[artifact["features"]])[:, 1][0])
-            raw_model_prob = raw_prob
+        # ML Tree response mapping:
+        # - Dry baseline (~0.26%) maps to ~0.0
+        # - Moderate threshold (~3.0%) maps to ~0.35
+        # - High threshold (~10.0%) maps to ~0.70
+        # - Extreme threshold (~25.0%+) maps to 1.0
+        if raw_prob <= 0.03:
+            ml_factor = (raw_prob / 0.03) * 0.35
+        elif raw_prob <= 0.10:
+            ml_factor = 0.35 + ((raw_prob - 0.03) / 0.07) * 0.35
+        elif raw_prob <= 0.25:
+            ml_factor = 0.70 + ((raw_prob - 0.10) / 0.15) * 0.30
+        else:
+            ml_factor = min(1.0, 1.0 + (raw_prob - 0.25) * 0.5)
 
-            # ML Tree response mapping:
-            # - Dry baseline (~0.26%) maps to ~0.0
-            # - Moderate threshold (~3.0%) maps to ~0.35
-            # - High threshold (~10.0%) maps to ~0.70
-            # - Extreme threshold (~25.0%+) maps to 1.0
-            if raw_prob <= 0.03:
-                ml_factor = (raw_prob / 0.03) * 0.35
-            elif raw_prob <= 0.10:
-                ml_factor = 0.35 + ((raw_prob - 0.03) / 0.07) * 0.35
-            elif raw_prob <= 0.25:
-                ml_factor = 0.70 + ((raw_prob - 0.10) / 0.15) * 0.30
-            else:
-                ml_factor = min(1.0, 1.0 + (raw_prob - 0.25) * 0.5)
+        # Combined calibrated risk score (0 to 100%)
+        calibrated_score = 45.0 * ml_factor + 55.0 * physical_factor
+        probability = float(np.clip(calibrated_score, 1.0, 99.0)) / 100.0
 
-            # Combined calibrated risk score (0 to 100%)
-            calibrated_score = 45.0 * ml_factor + 55.0 * physical_factor
-            probability = float(np.clip(calibrated_score, 1.0, 99.0)) / 100.0
-
-            artifact_status = str(artifact.get("status", "EXPERIMENTAL"))
-            model_status = "EXPERIMENTAL" if "Verified" in artifact_status else artifact_status
-            thresholds = artifact.get("risk_thresholds", DEFAULT_THRESHOLDS)
-        except Exception:
-            logger.exception("Trained model load/predict failed — falling back to mock")
-            probability = _mock_probability(item)
-            calibrated_score = probability * 100.0
-            model_status = "Fallback Mode (Model Error)"
-            thresholds = DEFAULT_THRESHOLDS
-    else:
-        logger.warning("No model artifact found at %s — using mock", MODEL_PATH)
+        artifact_status = str(artifact.get("status", "EXPERIMENTAL"))
+        model_status = "EXPERIMENTAL" if "verified" in artifact_status.lower() else artifact_status
+        thresholds = artifact.get("risk_thresholds", DEFAULT_THRESHOLDS)
+    except ArtifactValidationError as exc:
+        if not _allow_mock_fallback():
+            logger.error("Model artifact validation failed (failing closed with 503): %s", exc)
+            return JSONResponse(
+                status_code=503,
+                content={
+                    "detail": str(exc),
+                    "modelStatus": "Artifact Invalid",
+                    "isMock": False,
+                },
+            )
+        model_exists = MODEL_PATH.is_file()
+        logger.warning("ALLOW_MOCK_FALLBACK=true active; serving explicit mock (%s)", exc)
         probability = _mock_probability(item)
         calibrated_score = probability * 100.0
-        model_status = "Fallback Mode (No Model Found)"
+        model_status = "Fallback Mode (No Model Found)" if not model_exists else "Fallback Mode (Artifact Invalid)"
         thresholds = DEFAULT_THRESHOLDS
+        is_mock = True
 
     # Determine risk category consistently from the overall calibrated score
     effective_score = calibrated_score if calibrated_score is not None else (probability * 100.0)
@@ -392,6 +436,7 @@ async def predict(item: PredictionRequest):
         protocolDirective=DIRECTIVES[risk],
         modelStatus=model_status,
         riskThresholds={k: round(v * 100, 2) for k, v in thresholds.items()},
+        isMock=is_mock,
     )
 
 

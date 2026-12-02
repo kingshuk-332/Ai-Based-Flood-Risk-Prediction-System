@@ -1,7 +1,10 @@
-"""Train an explicitly experimental 72-hour baseline from the packaged dataset.
+"""Train an explicitly experimental 72-hour RandomForest baseline from the raw dataset.
 
-The source labels have not been independently reconciled with ASDMA coverage, so
-artifacts from this script must never be presented as an operational flood warning.
+WARNING: Do NOT point this script at ``ml/artifacts/experimental_baseline.joblib``.
+``ml/train_from_preprocessed.py`` is the SOLE canonical trainer allowed to write
+``ml/artifacts/experimental_baseline.joblib`` (with its ``.sha256`` sidecar and
+canonical schema). This exploratory script writes to a separate ``legacy_72h_rf_experiment``
+path so it can never overwrite the production-served artifact.
 """
 from __future__ import annotations
 
@@ -17,10 +20,12 @@ from sklearn.metrics import average_precision_score, precision_recall_fscore_sup
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder
 
+from ml.artifact import CANONICAL_ARTIFACT_NAME
+
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "dataset" / "assam_flood_ml_dataset.csv"
-ARTIFACT = ROOT / "ml" / "artifacts" / "experimental_baseline.joblib"
-METRICS = ROOT / "ml" / "artifacts" / "experimental_baseline_metrics.json"
+ARTIFACT = ROOT / "ml" / "artifacts" / "legacy_72h_rf_experiment.joblib"
+METRICS = ROOT / "ml" / "artifacts" / "legacy_72h_rf_experiment_metrics.json"
 
 FEATURES = [
     "district", "month", "rainfall_mm", "rainfall_lag_1d", "rainfall_lag_2d",
@@ -81,6 +86,10 @@ def main() -> None:
     model = Pipeline([( "preprocess", preprocess), ("classifier", classifier)])
     model.fit(train[FEATURES], train["flood_next_72h"])
 
+    if ARTIFACT.name == CANONICAL_ARTIFACT_NAME:
+        raise ValueError(
+            f"{__file__} must not overwrite {CANONICAL_ARTIFACT_NAME}; run ml/train_from_preprocessed.py."
+        )
     ARTIFACT.parent.mkdir(parents=True, exist_ok=True)
     joblib.dump({"pipeline": model, "features": FEATURES, "target": "flood_next_72h", "status": "experimental_unverified_labels"}, ARTIFACT)
     results = {

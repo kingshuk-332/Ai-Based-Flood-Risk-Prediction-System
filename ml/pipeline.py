@@ -1,4 +1,10 @@
-"""Reproducible, leakage-safe preparation and training utilities."""
+"""Reproducible, leakage-safe preparation and training utilities.
+
+WARNING: ``train()`` here builds an ad-hoc RandomForest pipeline from raw CSVs
+(e.g. via ``ml/cli.py`` -> ``ml/artifacts/flood_model.joblib``) and MUST NEVER
+overwrite ``ml/artifacts/experimental_baseline.joblib``. Only
+``ml/train_from_preprocessed.py`` writes the canonical served artifact.
+"""
 from __future__ import annotations
 
 from pathlib import Path
@@ -150,7 +156,12 @@ def training_frame(prepared: pd.DataFrame) -> pd.DataFrame:
     return labelled
 
 
-def train(prepared: pd.DataFrame, model_path: str | Path) -> dict:
+def train(prepared: pd.DataFrame, model_path: str | Path = "ml/artifacts/flood_model.joblib") -> dict:
+    if Path(model_path).name == "experimental_baseline.joblib":
+        raise ValueError(
+            "ml.pipeline.train must not overwrite canonical experimental_baseline.joblib; "
+            "run ml/train_from_preprocessed.py instead."
+        )
     labelled = training_frame(prepared)
     available = [column for column in MODEL_FEATURES if column in labelled]
     categorical = [column for column in available if column in ("district", "basin")]

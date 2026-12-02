@@ -80,8 +80,9 @@ def test_predict_endpoint_safe_dry_scenario():
 def test_predict_mock_fallback_on_missing_model(monkeypatch):
     from pathlib import Path
     import backend.routers.predict as predict_router
-    # Point model path to non-existent file
+    # Point model path to non-existent file and opt into explicit mock fallback
     monkeypatch.setattr(predict_router, "MODEL_PATH", Path("non_existent_model.joblib"))
+    monkeypatch.setenv("ALLOW_MOCK_FALLBACK", "true")
     payload = {
         "district": "barpeta",
         "rainfall": 20.0,
@@ -91,4 +92,5 @@ def test_predict_mock_fallback_on_missing_model(monkeypatch):
     assert response.status_code == 200
     data = response.json()
     assert data["modelStatus"] == "Fallback Mode (No Model Found)"
+    assert data["isMock"] is True
     assert data["protocolDirective"] is not None
