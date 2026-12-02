@@ -35,17 +35,39 @@ def verify_password(plain: str, hashed: str) -> bool:
 # ---------------------------------------------------------------------------
 
 def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -> str:
+    cfg = get_settings()
     to_encode = data.copy()
-    expire = datetime.now(timezone.utc) + (expires_delta or timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES))
+    if "typ" not in to_encode:
+        if to_encode.get("purpose") == "password_reset":
+            to_encode["typ"] = "password_reset"
+        else:
+            to_encode["typ"] = "access"
+    expire = datetime.now(timezone.utc) + (
+        expires_delta or timedelta(minutes=cfg.ACCESS_TOKEN_EXPIRE_MINUTES)
+    )
     to_encode.update({"exp": expire})
-    return jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.JWT_ALGORITHM)
+    return jwt.encode(to_encode, cfg.SECRET_KEY, algorithm=cfg.JWT_ALGORITHM)
+
+
+def create_password_reset_token(
+    username: str,
+    expires_delta: Optional[timedelta] = None,
+) -> str:
+    return create_access_token(
+        data={"sub": username, "typ": "password_reset", "purpose": "password_reset"},
+        expires_delta=expires_delta or timedelta(minutes=15),
+    )
 
 
 def decode_token(token: str) -> dict:
+    cfg = get_settings()
     try:
-        return jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.JWT_ALGORITHM])
+        return jwt.decode(token, cfg.SECRET_KEY, algorithms=[cfg.JWT_ALGORITHM])
     except JWTError:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired token")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or expired token",
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -61,6 +83,19 @@ async def get_current_user(
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Not authenticated")
 
     payload = decode_token(credentials.credentials)
+    token_typ = payload.get("typ")
+    if token_typ is not None:
+        if token_typ != "access":
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid token type",
+            )
+    elif "purpose" in payload:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid token type",
+        )
+
     username: str | None = payload.get("sub")
     if username is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token payload")

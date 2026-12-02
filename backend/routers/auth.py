@@ -1,22 +1,33 @@
-"""Authentication endpoints — login and register."""
+"""Authentication endpoints — login, register, profile, and password reset."""
 from __future__ import annotations
 
 import time
 from collections import defaultdict
+from datetime import timedelta
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.auth import create_access_token, decode_token, hash_password, verify_password
+from backend.auth import (
+    create_access_token,
+    create_password_reset_token,
+    decode_token,
+    get_current_user,
+    hash_password,
+    verify_password,
+)
 from backend.database import get_db
 from backend.models.user import User
 from backend.schemas.auth import (
-    AuthResponse, LoginRequest, RegisterRequest, UserResponse,
-    ForgotPasswordRequest, ResetPasswordRequest,
+    AuthResponse,
+    ForgotPasswordRequest,
+    LoginRequest,
+    RegisterRequest,
+    ResetPasswordRequest,
+    UserResponse,
 )
 from backend.services.email import send_password_reset_email
-from datetime import timedelta
 
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
@@ -46,6 +57,17 @@ def _enforce_rate_limit(request: Request) -> None:
     _ATTEMPTS[ip] = attempts
 
 
+@router.get("/me", response_model=UserResponse)
+async def get_me(current_user: User = Depends(get_current_user)):
+    """Return the authenticated user's profile."""
+    return UserResponse(
+        id=current_user.id,
+        username=current_user.username,
+        email=current_user.email,
+        role=current_user.role,
+    )
+
+
 @router.post("/login", response_model=AuthResponse)
 async def login(body: LoginRequest, request: Request, db: AsyncSession = Depends(get_db)):
     _enforce_rate_limit(request)
@@ -55,7 +77,7 @@ async def login(body: LoginRequest, request: Request, db: AsyncSession = Depends
     if user is None or not verify_password(body.password, user.hashed_password):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid username or password")
 
-    token = create_access_token(data={"sub": user.username, "role": user.role})
+    token = create_access_token(data={"sub": user.username, "role": user.role, "typ": "access"})
     return AuthResponse(
         user=UserResponse(id=user.id, username=user.username, email=user.email, role=user.role),
         token=token,
@@ -85,7 +107,7 @@ async def register(body: RegisterRequest, request: Request, db: AsyncSession = D
     await db.flush()
     await db.refresh(user)
 
-    token = create_access_token(data={"sub": user.username, "role": user.role})
+    token = create_access_token(data={"sub": user.username, "role": user.role, "typ": "access"})
     return AuthResponse(
         user=UserResponse(id=user.id, username=user.username, email=user.email, role=user.role),
         token=token,
@@ -109,8 +131,8 @@ async def forgot_password(
     if user is None:
         return {"message": "If that email is registered, a reset link has been issued."}
 
-    reset_token = create_access_token(
-        data={"sub": user.username, "purpose": "password_reset"},
+    reset_token = create_password_reset_token(
+        username=user.username,
         expires_delta=timedelta(minutes=15),
     )
 
@@ -118,11 +140,10 @@ async def forgot_password(
     return {"message": "If that email is registered, a reset link has been issued."}
 
 
-
 @router.post("/reset-password", status_code=status.HTTP_200_OK)
 async def reset_password(body: ResetPasswordRequest, db: AsyncSession = Depends(get_db)):
     payload = decode_token(body.token)
-    if payload.get("purpose") != "password_reset":
+    if payload.get("typ") != "password_reset":
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid reset token")
 
     result = await db.execute(select(User).where(User.username == payload.get("sub")))
