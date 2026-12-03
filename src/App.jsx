@@ -19,6 +19,7 @@ const WeatherPage = lazy(() => import('@/pages/WeatherPage.jsx'))
 const RiverLevelsPage = lazy(() => import('@/pages/RiverLevelsPage.jsx'))
 const EmergencyPage = lazy(() => import('@/pages/EmergencyPage.jsx'))
 const LiveCamerasPage = lazy(() => import('@/pages/LiveCamerasPage.jsx'))
+const LiveMonitoring = lazy(() => import('@/pages/LiveMonitoring.jsx'))
 const DistrictDetails = lazy(() => import('@/pages/DistrictDetails.jsx'))
 const HistoricalAnalysis = lazy(() => import('@/pages/HistoricalAnalysis.jsx'))
 const Alerts = lazy(() => import('@/pages/Alerts.jsx'))
@@ -93,8 +94,10 @@ export default function App() {
                 <Route path="/weather" element={<WeatherPage />} />
                 <Route path="/river-levels" element={<RiverLevelsPage />} />
                 <Route path="/emergency" element={<EmergencyPage />} />
+                <Route path="/live-monitoring" element={<LiveMonitoring />} />
                 <Route path="/live-cameras" element={<LiveCamerasPage />} />
                 <Route path="/district/:id" element={<DistrictDetails />} />
+                <Route path="/historical" element={<HistoricalAnalysis />} />
                 <Route path="/historical-data" element={<HistoricalAnalysis />} />
                 <Route path="/alerts" element={<Alerts />} />
                 <Route path="/reports" element={<Reports />} />

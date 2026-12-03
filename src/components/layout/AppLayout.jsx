@@ -9,8 +9,8 @@ import { IS_DEMO_MODE } from '@/lib/runtimeConfig.js'
 
 const SIDEBAR_ROUTES = [
   '/dashboard', '/predictions', '/flood-map', '/weather', '/river-levels',
-  '/alerts', '/emergency', '/live-cameras', '/historical-data', '/reports',
-  '/settings', '/district', '/admin'
+  '/alerts', '/emergency', '/live-monitoring', '/live-cameras', '/historical',
+  '/historical-data', '/reports', '/settings', '/district', '/admin'
 ]
 
 export default function AppLayout({ theme, setTheme }) {

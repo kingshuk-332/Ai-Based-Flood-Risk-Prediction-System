@@ -5,3 +5,4 @@ pytest-randomly==5.1.0
 httpx==0.29.0
 fakeredis[lua]==2.41.0
 lupa==2.8
+playwright==1.65.3

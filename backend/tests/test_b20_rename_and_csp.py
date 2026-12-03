@@ -10,22 +10,12 @@ import anyio
 
 from backend.config import PROJECT_ROOT
 from backend.main import app
+from backend.security_headers import build_csp_policy
 import backend.services.email as email_service
 from backend.services.email import send_password_reset_email
 
 
-def test_b20_index_html_has_strict_csp():
-    html_text = (PROJECT_ROOT / "index.html").read_text(encoding="utf-8")
-    assert 'http-equiv="Content-Security-Policy"' in html_text
-
-    csp_match = re.search(
-        r'<meta\s+http-equiv="Content-Security-Policy"\s+content="([^"]+)"',
-        html_text,
-        flags=re.IGNORECASE,
-    )
-    assert csp_match is not None, "Expected Content-Security-Policy meta tag with content attribute"
-    csp = csp_match.group(1)
-
+def _assert_strict_csp_directives(csp: str, *, expect_frame_ancestors: bool = False) -> None:
     directives = {}
     for part in csp.split(";"):
         part = part.strip()
@@ -46,6 +36,30 @@ def test_b20_index_html_has_strict_csp():
 
     connect_sources = " ".join(directives.get("connect-src", []))
     assert "'self'" in connect_sources
+    if expect_frame_ancestors:
+        assert directives.get("frame-ancestors") == ["'none'"]
+
+
+def test_b20_index_html_has_strict_csp():
+    # R1 moved CSP generation from hardcoded index.html to build-time transformIndexHtml
+    # in vite.config.js + HTTP SecurityHeadersMiddleware in backend/security_headers.py.
+    vite_cfg = (PROJECT_ROOT / "vite.config.js").read_text(encoding="utf-8")
+    assert "Content-Security-Policy" in vite_cfg
+    assert "transformIndexHtml" in vite_cfg
+
+    generated_csp = build_csp_policy(environment="production", include_frame_ancestors=True)
+    _assert_strict_csp_directives(generated_csp, expect_frame_ancestors=True)
+
+    dist_html_path = PROJECT_ROOT / "dist" / "index.html"
+    if dist_html_path.is_file():
+        dist_html = dist_html_path.read_text(encoding="utf-8")
+        csp_match = re.search(
+            r'<meta\s+http-equiv="Content-Security-Policy"\s+content="([^"]+)"',
+            dist_html,
+            flags=re.IGNORECASE,
+        )
+        assert csp_match is not None, "Expected Content-Security-Policy meta tag in built dist/index.html"
+        _assert_strict_csp_directives(csp_match.group(1), expect_frame_ancestors=False)
 
 
 def test_b20_floodpred_branding_in_main_email_and_package_json(monkeypatch):

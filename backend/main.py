@@ -19,6 +19,7 @@ from backend.config import get_settings
 import backend.database as db_module
 from backend.database import Base, engine, init_db
 from backend.rate_limit import ensure_configured_rate_limiter, get_rate_limiter_status
+from backend.security_headers import SecurityHeadersMiddleware
 from backend.routers import (
     admin,
     alerts,
@@ -82,6 +83,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.add_middleware(SecurityHeadersMiddleware)
 
 # ---------------------------------------------------------------------------
 # API Routers — all under /api
