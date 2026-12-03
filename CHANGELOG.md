@@ -18,6 +18,8 @@ All notable security, ML integrity, API contract, and frontend hardening changes
   - Recorded dated (`2026-12-03`) npm registry, React `18.3.1` peer-dependency, GitHub Releases, and full 39-package (`40`-instance) transitive `npm audit` proofs (`0` advisories) under `docs/verification/deps/recharts-v2-verification.txt` and `docs/verification/deps/recharts-transitive-audit.json`.
   - Executed an isolated `spike/recharts-v3` (`recharts@3.11.3`) upgrade, CSP check, bundle comparison (`+71.67 kB` raw / `+26.31 kB` gzip `+23.27%` `recharts` chunk growth from Redux dependencies), and `1440x900` Playwright pixel-diff evaluation across 4 chart views (`17.21%` exact / `9.35%` chart-box diff on `/historical`, `<Cell>` deprecation), documenting an evidence-backed **NO-GO** verdict in `docs/verification/deps/recharts-v3-spike.md`.
   - Pinned exact `"recharts": "2.15.4"` in `package.json` & `package-lock.json`, added `.github/dependabot.yml` (ignoring `recharts >= 3.0.0` major bumps while allowing security updates), added monthly + `workflow_dispatch` `.github/workflows/security-audit.yml`, updated `docs/SECURITY.md` (`2027-06-03` review date), and added `backend/tests/test_s3_recharts_guardrails.py`.
+- **Repository-Wide Documentation Alignment**:
+  - Updated `README.md`, `CONTRIBUTING.md`, `backend/README.md`, `ml/README.md`, `docs/API.md`, `docs/ARCHITECTURE.md`, `docs/SETUP.md`, and `docs/SECURITY.md` to reflect CI badges, universal `.lock` workflows, zero-hardcoded-credential seeding, dual-mode cookie/CSRF auth + `POST /api/auth/logout`, Redis Lua rate limiting, Tier `(i)` CSP, lazy chunk size budgets, and `FrozenEstimator` Platt-calibrated `EXPERIMENTAL` ML metrics.
 
 ---
 

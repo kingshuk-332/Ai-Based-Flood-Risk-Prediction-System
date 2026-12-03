@@ -1,24 +1,25 @@
 # 🌊 FloodPred — AI-Based Flood Risk Prediction & Early Warning System
 
-[![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=white)](https://reactjs.org/)
-[![Vite](https://img.shields.io/badge/Vite-6-646CFF?logo=vite&logoColor=white)](https://vitejs.dev/)
+[![CI](https://github.com/kingshuk-332/Ai-Based-Flood-Risk-Prediction-System/actions/workflows/ci.yml/badge.svg)](https://github.com/kingshuk-332/Ai-Based-Flood-Risk-Prediction-System/actions/workflows/ci.yml)
+[![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Node](https://img.shields.io/badge/Node.js-22_LTS-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
+[![Vite](https://img.shields.io/badge/Vite-6-646CFF?logo=vite&logoColor=white)](https://vitejs.dev/)
+[![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=white)](https://reactjs.org/)
 [![TailwindCSS](https://img.shields.io/badge/TailwindCSS-3-38BDF8?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
-[![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 
-**FloodPred Assam** is a full-stack flood monitoring, hydrological simulation, and early warning platform covering all 33 districts of Assam. It combines Central Water Commission (CWC) gauge snapshots, NASA GPM IMERG precipitation archives, Open-Meteo weather and river discharge ($m^3/s$) streams, and ASDMA historical flood records with an explainable, calibrated `HistGradientBoostingClassifier` (`EXPERIMENTAL`).
+**FloodPred Assam** is a full-stack flood monitoring, hydrological simulation, and early warning platform covering all 33 districts of Assam. It combines Central Water Commission (CWC) gauge snapshots, NASA GPM IMERG precipitation archives, Open-Meteo weather and river discharge ($m^3/s$) streams, and ASDMA historical flood records with an explainable, Platt-calibrated `HistGradientBoostingClassifier` (`EXPERIMENTAL`).
 
 ---
 
 ## 🌟 Key Features
 
-- 🗺️ **Interactive GIS Flood Map**: Spatial rendering of Assam's 33 districts, major river basins (Brahmaputra, Barak, Subansiri, Jia Bharali, Kopili), and CWC monitoring gauges with 4-tier risk classification (`safe`, `moderate`, `high`, `extreme`).
-- 📊 **Validated Live Hydrometric Telemetry**: Per-district TTL-cached Open-Meteo weather and river discharge ($m^3/s$) streams (`/api/predict/live/{district_id}`) with explicit `isLive` / `reason` provenance badges whenever fallback baselines are shown.
-- 🤖 **Honest, Calibrated ML & Physics Blending**: SHA-256-verified `HistGradientBoostingClassifier` artifact (`ml/artifacts/experimental_baseline.joblib`) blended (`0.45` `mlFactor` + `0.55` `physicalFactor`) over `riverDischargeM3s`, `rainfall`, and `soilMoisture`, reporting `rawModelProbability`, `inputQuality`, `approximatedFeatures`, `warnings`, and `isMock`.
-- 🔐 **Hardened Auth & Security**: Strict JWT `typ` separation (`access` vs. `password_reset`), opt-in `HttpOnly` cookie session mode (`AUTH_COOKIE_MODE=true`) with constant-time double-submit `X-CSRF-Token` enforcement, single-use reset tokens, atomic Redis Lua (`EVAL`) multi-worker rate limiting with automatic memory fallback, HTML-escaped emails, and build-time `Content-Security-Policy` + HTTP `SecurityHeadersMiddleware`.
-- ⚡ **Code-Split Frontend**: All 20 route pages lazy-loaded via `React.lazy`, dedicated Rollup vendor chunks, and on-demand dynamic `import('jspdf')` / `import('exceljs')` report generation (`0` `npm audit` vulnerabilities).
+- 🗺️ **Interactive GIS Flood Map**: Spatial rendering of Assam's 33 districts, major river basins (Brahmaputra, Barak, Subansiri, Jia Bharali, Kopili), and 91 active CWC monitoring gauges with 4-tier risk classification (`safe`, `moderate`, `high`, `extreme`).
+- 📊 **Validated Live Hydrometric Telemetry**: Per-district 5-minute TTL-cached Open-Meteo weather and river discharge ($m^3/s$) streams (`/api/predict/live/{district_id}`) with explicit `isLive` / `reason` provenance badges whenever fallback baselines are shown.
+- 🤖 **Honest, Calibrated ML & Physics Blending**: SHA-256-verified, sigmoid Platt-calibrated `HistGradientBoostingClassifier` (`ml/artifacts/experimental_baseline.joblib`, status `EXPERIMENTAL`) blended (`0.45` `mlFactor` + `0.55` `physicalFactor`) over `riverDischargeM3s`, `rainfall`, and `soilMoisture`, reporting `rawModelProbability`, `inputQuality`, `approximatedFeatures`, `warnings`, and `isMock`.
+- 🔐 **Hardened Auth, Rate Limiting & Zero-`'unsafe-inline'` CSP**: Strict JWT `typ` separation (`access` vs. `password_reset`), opt-in `HttpOnly` cookie session mode (`AUTH_COOKIE_MODE=true`) with constant-time double-submit `X-CSRF-Token` validation and `POST /api/auth/logout`, single-use reset tokens, atomic Redis Lua (`ZSET`) multi-worker rate limiting with automatic in-memory fallback, HTML-escaped transactional emails, and Tier `(i)` build-time `Content-Security-Policy` (`style-src 'self' https://fonts.googleapis.com; style-src-elem 'self' https://fonts.googleapis.com; style-src-attr 'none'`) + `SecurityHeadersMiddleware`.
+- ⚡ **Budget-Gated Code-Split Frontend**: All 20 route pages lazy-loaded via `React.lazy` + `ChunkErrorBoundary`, isolated Rollup vendor chunks (`vendor-exceljs`, `vendor-apexcharts`, `recharts`, `export-pdf`, `leaflet`, `react`) enforced by `npm run check:size`, and on-demand dynamic `import('exceljs')` / `import('jspdf')` report exports (`0` `npm audit` vulnerabilities).
 
 ---
 
@@ -27,12 +28,12 @@
 | Layer | Technologies |
 |---|---|
 | **Frontend** | React 18, Vite 6, Node.js `22` LTS (`.nvmrc`), Tailwind CSS 3, Framer Motion, Lucide Icons |
-| **Mapping & GIS** | Leaflet, React-Leaflet, Leaflet MarkerCluster, Turf.js |
-| **Data Visualization** | ApexCharts, Recharts, React-ApexCharts |
+| **Mapping & GIS** | Leaflet, React-Leaflet, Turf.js |
+| **Charts & Exports** | ApexCharts (`injectStyleSheet: false` + static CSS), Recharts (`2.15.4` pinned), ExcelJS (`exceljs`, lazy `.xlsx` export), jsPDF (`jspdf`, lazy `.pdf` export) |
 | **Backend API** | Python `3.12` (`.python-version`), FastAPI, Uvicorn, SQLAlchemy 2 (Async), Pydantic v2, AnyIO |
-| **Database & Cache** | SQLite (`backend/floodguard.db`) with `aiosqlite` & indexed readings; Redis 7 (`docker-compose.yml`) for multi-worker rate limiting |
-| **Machine Learning** | Scikit-Learn (`1.9.1` pinned), Imbalanced-Learn, Pandas, NumPy, Joblib |
-| **Security & CI** | JWT / Opt-In `HttpOnly` Cookie + CSRF, Build-Time CSP + `SecurityHeadersMiddleware`, Universal PEP 508 `.lock` files, Ubuntu + Windows GitHub Actions CI + Playwright E2E |
+| **Database & Rate Limiting** | SQLite (`backend/floodguard.db`, `aiosqlite`, indexed time-series readings); optional Redis 7 (`docker-compose.yml`) atomic Lua `ZSET` rate-limiting backend with automatic memory fallback |
+| **Machine Learning** | Scikit-Learn (`1.9.1` pinned), Platt-calibrated `HistGradientBoostingClassifier` (`FrozenEstimator`, `EXPERIMENTAL`), Imbalanced-Learn, Pandas, NumPy, Joblib + `.sha256` sidecar verification |
+| **Security, E2E & CI** | JWT / opt-in `HttpOnly` Cookie + CSRF, Tier `(i)` CSP + `SecurityHeadersMiddleware`, universal PEP 508 `.lock` files, Playwright Chromium E2E suite (`e2e/`), GitHub Actions Ubuntu + Windows CI, Dependabot & monthly security audit |
 
 ---
 
@@ -40,41 +41,59 @@
 
 ```
 floodpred/
-├── .github/workflows/ci.yml  # Automated lint, Vite build, and strict pytest CI
-├── dataset/                  # Hydrometeorological, DEM, river & ASDMA CSV datasets
-├── backend/                  # FastAPI asynchronous backend service
-│   ├── models/               # SQLAlchemy ORM models (indexed WaterLevelReading, User)
-│   ├── routers/              # Modular REST API routers (/api/*)
-│   ├── schemas/              # Strict Pydantic v2 request/response schemas
-│   ├── scrapers/             # CWC station snapshot & ASDMA historical status
-│   ├── services/             # Validated TTL-cached weather/river proxies & safe SMTP
-│   ├── tests/                # Hermetic pytest suite (temp SQLite DB guard)
-│   ├── auth.py               # JWT typ enforcement & password_changed_at checks
-│   ├── config.py             # Environment & SECRET_KEY security validator
-│   ├── database.py           # Async engine, session factory & startup migrations
-│   ├── main.py               # FastAPI application entry point (FloodPred Assam API)
-│   ├── rate_limit.py         # Pluggable sliding-window rate limiter + Retry-After
-│   ├── requirements.txt      # Direct backend runtime dependencies
-│   ├── requirements.lock     # Exact pinned backend dependency closure
-│   └── seed.py               # Environment-aware database seeder
-├── ml/                       # Leakage-safe ML pipeline & canonical artifact loader
-│   ├── artifacts/            # experimental_baseline.joblib + .sha256 + metrics JSON
-│   ├── preprocessed_v2/      # Temporally split train/val/test datasets & district map
-│   ├── tests/                # Calendar reindexing, leakage & calibration tests
-│   ├── artifact.py           # SHA-256 verification, schema validation & LRU cache
-│   ├── district.py           # Canonical 33-district normaliser
-│   ├── pipeline.py           # Contiguous daily calendar feature engineering
-│   ├── requirements.txt      # Direct ML runtime dependencies
-│   ├── requirements.lock     # Exact pinned ML dependency closure
-│   └── train_from_preprocessed.py # Sole canonical trainer & Platt calibrator
-├── src/                      # React 18 SPA (lazy routes, FloodPred session migration)
-├── docs/                     # Detailed architecture, API, and setup manuals
-│   ├── API.md
-│   ├── ARCHITECTURE.md
-│   └── SETUP.md
-├── CHANGELOG.md              # Release & audit-hardening behaviour/breaking changes
-├── requirements-dev.txt      # Pinned test & development dependencies
-└── package.json              # Frontend package manifest ("name": "floodpred")
+├── .github/
+│   ├── dependabot.yml                # Weekly npm security updates (ignores recharts >= 3.0.0 major)
+│   └── workflows/
+│       ├── ci.yml                    # Ubuntu + Windows pytest matrix, build, size & Playwright E2E CI
+│       └── security-audit.yml        # Monthly scheduled + dispatch npm audit & allow-list gate
+├── backend/                          # FastAPI asynchronous backend service
+│   ├── models/                       # SQLAlchemy ORM models (indexed WaterLevelReading, User, District)
+│   ├── routers/                      # Modular REST API routers (/api/*)
+│   ├── schemas/                      # Strict Pydantic v2 request/response schemas
+│   ├── scrapers/                     # CWC 123-gauge snapshot (91 active) & ASDMA historical status
+│   ├── services/                     # Validated TTL-cached weather/river proxies & safe SMTP
+│   ├── tests/                        # Hermetic pytest suite (conftest.py temp SQLite DB guard)
+│   ├── auth.py                       # JWT typ enforcement, cookies, CSRF & password_changed_at checks
+│   ├── config.py                     # Environment, SECRET_KEY, CORS & rate-limit settings validator
+│   ├── database.py                   # Async engine, session factory & idempotent startup migrations
+│   ├── main.py                       # FastAPI application entry point (FloodPred Assam API)
+│   ├── rate_limit.py                 # Pluggable InMemory + Redis Lua ZSET sliding-window rate limiter
+│   ├── requirements.txt              # Direct backend runtime dependencies
+│   ├── requirements.lock             # Universal PEP 508 pinned backend dependency closure
+│   ├── security_headers.py           # HTTP Content-Security-Policy & security headers middleware
+│   └── seed.py                       # Environment-aware database seeder (no hardcoded passwords)
+├── ml/                               # Leakage-safe ML pipeline & canonical artifact loader
+│   ├── artifacts/                    # experimental_baseline.joblib + .sha256 + metrics JSON
+│   ├── preprocessed_v2/              # Temporally split train/val/test datasets & district mapping
+│   ├── tests/                        # Daily calendar reindexing, leakage & Platt calibration tests
+│   ├── artifact.py                   # Constant-time SHA-256 verification, schema v1.0 & LRU cache
+│   ├── district.py                   # Canonical 33-district normaliser (slugs, names & CWC aliases)
+│   ├── pipeline.py                   # Contiguous daily calendar (freq="D") feature engineering
+│   ├── requirements.txt              # Direct ML runtime dependencies
+│   ├── requirements.lock             # Universal PEP 508 pinned ML dependency closure
+│   └── train_from_preprocessed.py    # Sole canonical trainer & FrozenEstimator Platt calibrator
+├── src/                              # React 18 SPA (20 lazy routes, ChunkErrorBoundary, session migration)
+├── e2e/                              # Playwright Chromium E2E (CSP, lazy chunks, storage, ExcelJS, Redis)
+├── scripts/
+│   ├── check-bundle-size.mjs         # Enforces gzip bundle budgets & modulepreload exclusions
+│   └── csp-policy.mjs                # Shared build/dev Content-Security-Policy directive builder
+├── dataset/                          # Hydrometeorological, DEM, river & ASDMA CSV datasets
+├── docs/
+│   ├── deploy/nginx.conf.example     # Production Nginx reverse-proxy & CSP Tier (i) configuration
+│   ├── verification/                 # Empirical CSP, bundle network/treemap & Recharts audit proofs
+│   ├── API.md                        # Complete REST API & security header specification
+│   ├── ARCHITECTURE.md               # Risk blend, dual auth modes, Redis Lua limiter & CSP matrix
+│   ├── SECURITY.md                   # npm audit triage, ExcelJS migration & Recharts governance
+│   └── SETUP.md                      # Environment variables, Redis, database_raw/ & troubleshooting
+├── .nvmrc                            # Standardized Node.js 22 LTS version pin
+├── .python-version                   # Standardized Python 3.12 version pin
+├── bundle-baseline.json              # Baseline chunk sizes & gzip budgets for npm run check:size
+├── CHANGELOG.md                      # Release & audit-hardening behaviour/breaking changes
+├── CONTRIBUTING.md                   # Contribution workflow, CI gates & ML artifact governance
+├── docker-compose.yml                # Optional Redis 7 service for multi-worker rate limiting
+├── package.json                      # Frontend manifest ("name": "floodpred")
+├── requirements-dev.txt              # Direct test, lint & Playwright E2E dependencies
+└── requirements-dev.lock             # Universal PEP 508 pinned dev/test dependency closure
 ```
 
 ---
@@ -93,8 +112,11 @@ pip install -r backend/requirements.lock -r ml/requirements.lock -r requirements
 pip check
 cp .env.example .env
 
-# Seed SQLite database (prints one-time random passwords in development if SEED_*_PASSWORD unset)
+# Seed SQLite database (generates & prints one-time random passwords in dev when SEED_*_PASSWORD unset)
 python -m backend.seed
+
+# (Optional) Start Redis 7 for multi-worker rate limiting (RATE_LIMIT_BACKEND=redis)
+docker compose up -d redis
 
 # Start FastAPI server
 uvicorn backend.main:app --reload --port 8000
@@ -107,30 +129,50 @@ npm ci
 npm run dev
 ```
 
-Open **`http://localhost:5173`**. To run offline UI simulation without FastAPI, explicitly set `VITE_USE_BACKEND=false` in `.env` (displays a **DEMO MODE** banner; dev demo accounts are stripped from production builds).
+Open **`http://localhost:5173`**.
+
+### 3. Seed Credentials, Session Modes & Explicit Demo Mode
+
+- **Zero Hardcoded Passwords (`SEED_ADMIN_PASSWORD` / `SEED_USER_PASSWORD`)**: `python -m backend.seed` never seeds static `admin123` / `user123` credentials.
+  - **Development (`ENVIRONMENT=development`)**: If `SEED_ADMIN_PASSWORD` or `SEED_USER_PASSWORD` is left blank in `.env`, `backend.seed` generates strong one-time random passwords (`secrets.token_urlsafe(16)`) for `admin` and `user` and prints them **once** to stdout.
+  - **Production (`ENVIRONMENT=production`)**: `SEED_ADMIN_PASSWORD` is mandatory (exits `1` if unset), `SECRET_KEY` must be a non-default secret `>= 32` characters, and the demo `user` account is **never** created.
+- **Session Transport (`AUTH_COOKIE_MODE`)**: Defaults to Bearer JWT in `localStorage["floodpred_auth"]` (`AUTH_COOKIE_MODE=false`, with automatic one-time migration from legacy `floodguard_auth`). Set `AUTH_COOKIE_MODE=true` and `VITE_AUTH_COOKIE_MODE=true` (with explicit `CORS_ORIGINS`) to switch to `HttpOnly` `floodpred_session` cookies + double-submit `X-CSRF-Token` protection.
+- **Explicit Offline Demo Mode (`VITE_USE_BACKEND=false`)**: The frontend connects to FastAPI by default (`VITE_USE_BACKEND=true`). Setting `VITE_USE_BACKEND=false` in `.env` enables offline UI simulation with a prominent **DEMO MODE** banner; client-side dev demo accounts exist solely under `import.meta.env.DEV` and are stripped completely from production bundles (`npx vite build`).
 
 ---
 
-## 🧪 Testing & Quality Assurance
+## 🧪 Testing, Bundle Budgets & E2E Verification
 
 ```bash
-# Hermetic backend & ML tests (never touches backend/floodguard.db)
-.venv\Scripts\python.exe -m pytest -q -W error::sklearn.exceptions.InconsistentVersionWarning
+# 1. Hermetic backend & ML tests (never creates or modifies backend/floodguard.db)
+.venv\Scripts\python.exe -m pytest -q -p no:randomly -W error::sklearn.exceptions.InconsistentVersionWarning
 
-# Frontend zero-warning lint & code-split production build
+# 2. Frontend zero-warning lint, production build & gzip chunk budget gate
 npx eslint . --max-warnings=0
 npx vite build
+npm run check:size
+
+# 3. Supply-chain audit & ExcelJS OOXML round-trip check
+npm audit --omit=dev --audit-level=high
+node e2e/check_npm_audit_allowlist.mjs
+node e2e/verify_xlsx_export.mjs
+
+# 4. Headless Playwright Chromium E2E smoke suites (CSP Tier (i), lazy chunks & session migration)
+.venv\Scripts\python.exe e2e/csp_smoke.py
+.venv\Scripts\python.exe e2e/lazy_chunks_smoke.py
+.venv\Scripts\python.exe e2e/storage_migration_smoke.py
 ```
 
 ---
 
 ## 📚 Documentation Index
 
-- 📖 **[docs/SETUP.md](./docs/SETUP.md)** — Environment variables, `database_raw/` fallbacks, and troubleshooting.
-- 🏗️ **[docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)** — `0.45`/`0.55` risk blend, off-season OOD note, Bearer vs. `HttpOnly` cookie + CSRF modes, Redis Lua rate limiting, and build-time CSP design.
-- 🔒 **[docs/SECURITY.md](./docs/SECURITY.md)** — Dependency `npm audit` triage, `xlsx` -> `exceljs` remediation, and CI allow-list policy.
-- 📡 **[docs/API.md](./docs/API.md)** — Full REST API contract (`riverDischargeM3s`, `inputQuality`, `isLive`, `422`/`503`/`429` responses).
-- 📋 **[CHANGELOG.md](./CHANGELOG.md)** — Full list of hardening fixes and breaking changes.
+- 📖 **[docs/SETUP.md](./docs/SETUP.md)** — Runtimes, `.lock` installation, Redis setup, `database_raw/` fallbacks, and troubleshooting.
+- 🏗️ **[docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)** — `0.45`/`0.55` risk blend, off-season OOD note, Bearer vs. `HttpOnly` cookie + CSRF modes, Redis Lua rate limiting, and Tier `(i)` CSP directive matrix.
+- 🔒 **[docs/SECURITY.md](./docs/SECURITY.md)** — Dependency `npm audit` triage, `xlsx` -> `exceljs` remediation, and `recharts@2.15.4` lifecycle governance.
+- 📡 **[docs/API.md](./docs/API.md)** — Full REST API contract (`riverDischargeM3s`, `inputQuality`, `isLive`, `/api/auth/logout`, `/api/health`, `422`/`503`/`429` responses).
+- 🤝 **[CONTRIBUTING.md](./CONTRIBUTING.md)** — Contributor workflow, required CI gates, and ML artifact governance.
+- 📋 **[CHANGELOG.md](./CHANGELOG.md)** — Full history of `B1`–`B20`, `R1`–`R5`, and `S1`–`S3` hardening changes.
 
 ---
 

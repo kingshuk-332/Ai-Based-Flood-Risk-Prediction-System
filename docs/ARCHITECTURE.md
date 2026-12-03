@@ -6,31 +6,32 @@ FloodPred Assam is engineered as a decoupled disaster management platform delive
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────────┐
-│                            REACT FRONTEND (Vite)                            │
-│  - Route-Level Lazy Code Splitting & Strict Content-Security-Policy (CSP)   │
+│                            REACT FRONTEND (Vite 6)                          │
+│  - 20 Lazy Routes + ChunkErrorBoundary + Gzip Bundle Budgets (check:size)   │
+│  - Tier (i) Zero-'unsafe-inline' Content-Security-Policy (csp-policy.mjs)   │
 │  - React-Leaflet GIS Map (Assam Rivers, District Boundaries, CWC Gauges)    │
-│  - Real-Time Hydrometric Dashboard & Dynamic Trend Charts (ApexCharts)      │
-│  - Explainable AI (XAI) Risk Simulator & Blend Waterfall Analysis           │
-│  - Emergency Alerts, Hospital/Shelter Routing & On-Demand PDF/Excel Export  │
+│  - Real-Time Hydrometric Dashboard (ApexCharts Static CSS & Recharts 2.15.4)│
+│  - Explainable AI Risk Simulator & On-Demand ExcelJS / jsPDF Exports        │
 └──────────────────────────────────────┬──────────────────────────────────────┘
                                        │ HTTP / JSON REST APIs
                                        ▼
 ┌─────────────────────────────────────────────────────────────────────────────┐
 │                          FASTAPI BACKEND SERVICE                            │
 │  - Async SQLAlchemy ORM & Idempotent Startup Migrations (`backend/database`)│
-│  - JWT Authentication (`typ` separation + single-use reset invalidation)    │
-│  - Per-(IP, User) & Per-Endpoint Rate Limiting (`backend/rate_limit.py`)    │
+│  - Dual-Mode Auth (Bearer JWT + Opt-In HttpOnly Cookie / Double-Submit CSRF)│
+│  - Atomic Redis Lua ZSET / Memory Rate Limiter (`backend/rate_limit.py`)    │
+│  - SecurityHeadersMiddleware (`backend/security_headers.py`) + CSP Parity   │
 │  - Threadpool ML Inference + Validated Live Telemetry (`predict.py`)        │
 └───────────────────┬─────────────────────────────────────┬───────────────────┘
                     │                                     │
                     ▼                                     ▼
 ┌──────────────────────────────────────┐  ┌───────────────────────────────────┐
-│          SQLITE PERSISTENCE          │  │       MACHINE LEARNING ENGINE     │
-│       (`backend/floodguard.db`)      │  │    (`ml/artifacts/*.joblib`)      │
+│     SQLITE + OPTIONAL REDIS 7        │  │       MACHINE LEARNING ENGINE     │
+│  - `backend/floodguard.db` (SQLite)  │  │    (`ml/artifacts/*.joblib`)      │
 │  - 33 Districts & Boundary Metadata  │  │  - HistGradientBoostingClassifier │
-│  - 55+ CWC Monitoring Stations       │  │  - Platt-Calibrated Probabilities │
+│  - 91 Active CWC Stations (123 Snap) │  │  - FrozenEstimator Platt Scaling  │
 │  - Indexed Water Level Time Series   │  │  - SHA-256 Sidecar Verification   │
-│  - Emergency Shelters & Hospitals    │  │  - Canonical Schema v1.0 (`EXPERIMENTAL`) │
+│  - Optional Redis 7 Lua ZSET Limiter │  │  - Canonical Schema v1.0 (`EXPERIMENTAL`) │
 └──────────────────────────────────────┘  └───────────────────────────────────┘
 ```
 
@@ -42,7 +43,7 @@ FloodPred Assam is engineered as a decoupled disaster management platform delive
 
 - **State Management & Session Migration**: Built around React Context (`AuthContext`, `LanguageContext`) and service facades in `src/services/`. Browser sessions are stored under `floodpred_auth` (with automatic one-time migration from legacy `floodguard_auth` so existing user sessions never break).
 - **Explicit Backend vs. Demo Mode**: `src/lib/runtimeConfig.js` defaults to live backend mode (`VITE_USE_BACKEND=true`). Offline UI simulation requires explicit `VITE_USE_BACKEND=false`, which renders a visible **DEMO MODE** banner; demo credentials exist exclusively under `import.meta.env.DEV` and are stripped from production bundles.
-- **Bundle Splitting**: All 20 route pages are loaded via `React.lazy` + `<Suspense>`, vendor libraries (`react`, `leaflet`, `recharts`, `apexcharts`, `jspdf`, `exceljs`) are isolated into dedicated chunks, and PDF/Excel exporters dynamically `import('jspdf')` and `import('exceljs')` on demand.
+- **Bundle Splitting, Fault Recovery & Gzip Budgets (`S2`)**: All 20 route pages load via `lazyWithRetry` + `ChunkErrorBoundary` (`Retry` UI + one-shot `sessionStorage`-guarded `vite:preloadError` reload in `src/main.jsx`) with idle hover/focus prefetching (`src/lib/chunkPrefetch.js`). Vendor bundles are explicitly partitioned into `vendor-exceljs`, `vendor-apexcharts`, `recharts`, `export-pdf`, `leaflet`, and `react`, keeping `<link rel="modulepreload">` in `dist/index.html` restricted to `react` (`0` bytes of `vendor-exceljs` or `vendor-apexcharts` preloaded). `npm run check:size` (`scripts/check-bundle-size.mjs` + `bundle-baseline.json`) enforces entry JS `<= 120 kB` gzip (`92.34 kB` baseline), non-vendor chunks `<= 150 kB` gzip, `<= +10%` vendor chunk growth, and `0` forbidden preloads. PDF and Excel exports dynamically `import('jspdf')` and `import('exceljs')` on click with visible toast error feedback on network failure.
 - **Honest Telemetry Provenance**: Whenever upstream weather or river sensors fail or time out (`isLive: false`), the UI surfaces an explicit **NOT LIVE / Fallback** badge alongside the failure `reason`.
 
 ### 2.2 Backend Architecture (`backend/`)
@@ -111,7 +112,7 @@ FloodPred supports two explicitly selectable session transport modes controlled 
    - **Logout & Explicit CORS Guard**: `POST /api/auth/logout` clears both `floodpred_session` and `floodpred_csrf` (`Max-Age=0`) in either mode. Startup validation in both `Settings` and `validate_cors_origins` refuses wildcard (`*`) or empty `CORS_ORIGINS` with `ValueError` whenever `AUTH_COOKIE_MODE=true`.
 
 3. **Defense-in-Depth Mitigations Across Both Modes**:
-   - **Strict CSP**: Enforces `default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'`, blocking inline scripts (`'unsafe-inline'` is prohibited in `script-src`) and `eval()` while permitting required stylesheet, font, OpenStreetMap/CARTO/ArcGIS map tile, and Open-Meteo/API `connect-src` origins.
+   - **Strict Tier `(i)` CSP**: Enforces `default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; style-src-elem 'self' https://fonts.googleapis.com; style-src-attr 'none'; object-src 'none'; base-uri 'self'; form-action 'self'`, blocking inline `<script>` and `<style>` injection (`'unsafe-inline'` is completely absent in production across both scripts and styles) and `eval()` while permitting required stylesheet, font, OpenStreetMap/CARTO/ArcGIS map tile, and Open-Meteo/API `connect-src` origins.
    - **Input Sanitization & Escaping**: Usernames are restricted to `^[A-Za-z0-9_.-]{3,50}$`, emails are validated via `EmailStr` (`<= 120` chars), React escapes rendered text nodes by default, and transactional emails HTML-escape all user values while redacting reset tokens from server logs.
 
 ### 4.3 Multi-Worker Rate Limiting: Atomic Redis Lua Sliding Window & Graceful Degradation (`R4`)

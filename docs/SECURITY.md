@@ -82,14 +82,14 @@ Empirical inspection of `npm view recharts@2.15.4 deprecated`, `npm view rechart
 
 ## 4. `xlsx` -> `exceljs` Bundle Chunk Size Comparison (`npx vite build`)
 
-`src/lib/export.js` preserves dynamic `await import('exceljs')` and `vite.config.js` isolates `exceljs` into the lazy `export-vendor` chunk so initial page loads never download spreadsheet generation code:
+`src/lib/export.js` preserves dynamic `await import('exceljs')` and `vite.config.js` isolates `exceljs` into the lazy `vendor-exceljs` chunk (enforced by `bundle-baseline.json` and `npm run check:size`, with zero `<link rel="modulepreload">` tags in `dist/index.html`) so initial page loads never download spreadsheet generation code:
 
-| Chunk | Before (`xlsx@0.18.5` / `vite@5.4.21`) | After (`exceljs@4.4.0` / `vite@6.4.6`) | Notes |
+| Chunk | Before (`xlsx@0.18.5` / `vite@5.4.21`) | Current (`exceljs@4.4.0` / `vite@6.4.6`) | Notes |
 | --- | ---: | ---: | --- |
-| `dist/assets/index-*.js` (initial entry) | `253.52 kB` (`85.88 kB` gzip) | `274.86 kB` (`90.50 kB` gzip) | Entry bundle stays compact; `exceljs` is excluded from initial load |
+| `dist/assets/index-*.js` (initial entry) | `253.52 kB` (`85.88 kB` gzip) | `280.79 kB` (`92.34 kB` gzip) | Entry bundle stays well under `120 kB` gzip budget; `exceljs` excluded from initial load |
 | `dist/assets/export-*.js` (lazy helper) | `1.73 kB` (`0.92 kB` gzip) | `2.42 kB` (`1.28 kB` gzip) | Loaded only on `/reports` & `/alerts` |
-| `dist/assets/export-vendor-*.js` (lazy XLSX engine) | `429.03 kB` (`143.08 kB` gzip) | `940.19 kB` (`271.33 kB` gzip) | Fetched on-demand **only** when user clicks **Export XLSX** |
-| `dist/assets/export-pdf-*.js` (lazy PDF engine) | `358.63 kB` (`118.50 kB` gzip) | `391.84 kB` (`129.34 kB` gzip) | Upgraded `jspdf@2.5.2` -> `jspdf@4.2.1`; fetched on-demand only |
+| `dist/assets/vendor-exceljs-*.js` (lazy XLSX engine) | `429.03 kB` (`143.08 kB` gzip) | `940.19 kB` (`271.33 kB` gzip) | Fetched on-demand **only** when user clicks **Export XLSX** (`docs/verification/bundle/network.md`) |
+| `dist/assets/export-pdf-*.js` (lazy PDF engine) | `358.63 kB` (`118.50 kB` gzip) | `390.83 kB` (`128.85 kB` gzip) | Upgraded `jspdf@2.5.2` -> `jspdf@4.2.1`; fetched on-demand only |
 
 Automated round-trip verification (`node e2e/verify_xlsx_export.mjs`) invokes `downloadExcel()` from `src/lib/export.js`, writes the generated `.xlsx` OOXML archive to disk, and re-reads every worksheet, header cell, and data cell back via `ExcelJS.Workbook.xlsx.readFile()`.
 
