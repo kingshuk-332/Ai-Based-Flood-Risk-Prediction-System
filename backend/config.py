@@ -39,6 +39,10 @@ class Settings(BaseSettings):
     # CORS
     CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
 
+    # Rate limiting (memory for single-worker dev; redis for multi-worker production)
+    RATE_LIMIT_BACKEND: str = "memory"
+    REDIS_URL: str = "redis://localhost:6379/0"
+
     # ML model
     FLOOD_MODEL_PATH: str = str(PROJECT_ROOT / "ml" / "artifacts" / "experimental_baseline.joblib")
 
@@ -90,6 +94,11 @@ class Settings(BaseSettings):
                     "CORS_ORIGINS must specify explicit origins and must not contain '*' "
                     "when AUTH_COOKIE_MODE is enabled."
                 )
+
+        backend_norm = (self.RATE_LIMIT_BACKEND or "memory").strip().lower()
+        if backend_norm not in {"memory", "redis"}:
+            raise ValueError("RATE_LIMIT_BACKEND must be 'memory' or 'redis'.")
+        self.RATE_LIMIT_BACKEND = backend_norm
 
         return self
 

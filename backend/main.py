@@ -18,6 +18,7 @@ logging.basicConfig(level=logging.INFO, format="%(levelname)s:%(name)s:%(message
 from backend.config import get_settings
 import backend.database as db_module
 from backend.database import Base, engine, init_db
+from backend.rate_limit import ensure_configured_rate_limiter, get_rate_limiter_status
 from backend.routers import (
     admin,
     alerts,
@@ -41,6 +42,7 @@ async def lifespan(app: FastAPI):
     """Create tables and apply idempotent migrations on startup."""
     cfg = get_settings()
     validate_cors_origins(parse_cors_origins(cfg.CORS_ORIGINS), cfg.AUTH_COOKIE_MODE)
+    ensure_configured_rate_limiter(cfg)
     await init_db(db_module.engine)
     yield
 
@@ -120,10 +122,15 @@ async def health():
         db_ok = False
         db_error = str(exc)
 
+    rl_status = get_rate_limiter_status()
+    rl_degraded = bool(rl_status["degraded"])
+
     return {
-        "status": "ok" if db_ok else "degraded",
+        "status": "ok" if (db_ok and not rl_degraded) else "degraded",
         "modelAvailable": model_path.exists(),
         "modelFile": model_path.name,  # filename only — no server filesystem paths exposed
         "databaseAvailable": db_ok,
         "databaseError": db_error,  # None when healthy
+        "rateLimiterBackend": rl_status["backend"],
+        "rateLimiterDegraded": rl_degraded,
     }

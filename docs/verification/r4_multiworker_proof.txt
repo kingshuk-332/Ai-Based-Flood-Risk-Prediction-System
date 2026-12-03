@@ -1,0 +1,37 @@
+========================================================================
+R4 Multi-Worker Rate Limiter Proof (uvicorn backend.main:app --workers 3)
+========================================================================
+Python executable : C:\Users\Kingshuk Das\.gemini\antigravity\brain\0d118ba4-a5c4-4cda-967f-63cc01d7d99f\scratch\wt-auth-redis\.venv\Scripts\python.exe (3.13.12)
+Platform          : win32 (nt)
+Configured limit  : BUCKET_LIMITS['login'] = (6, 60)
+
+── Redis Runtime Environment Probe ──
+  native redis-server on PATH : NOT FOUND
+  WSL redis-server available  : NO (not installed in WSL)
+  docker daemon available     : NO (docker not installed/running)
+  local Docker Compose cmd    : docker compose up -d redis  (uses redis:7-alpine in docker-compose.yml)
+  active Redis RESP server    : standalone Python fakeredis.TcpFakeServer TCP RESP server process (PID 36088) on 127.0.0.1:19708 (real Redis wire protocol + Lua EVAL over TCP sockets)
+
+══ Case: RATE_LIMIT_BACKEND=redis | uvicorn --workers 3 (port 19711) ══
+  Supervisor PID              : 1896
+  Worker OS PIDs (3)          : [33128, 33256, 35176]
+  GET /api/health             : {"status": "ok", "modelAvailable": true, "modelFile": "experimental_baseline.joblib", "databaseAvailable": true, "databaseError": null, "rateLimiterBackend": "redis", "rateLimiterDegraded": false}
+  Burst requests fired        : 20 (fresh TCP sockets, Connection: close)
+  Burst wall time             : 800.7 ms
+  Per-request HTTP statuses   : [429, 429, 401, 429, 429, 401, 429, 429, 401, 429, 401, 429, 401, 429, 429, 429, 401, 429, 429, 429]
+  Status summary              : 401=6, 429=14, other={429: 14, 401: 6}
+  Sample 429 Retry-After hdrs : ['60', '60', '60', '60', '60']
+
+══ Case: RATE_LIMIT_BACKEND=memory | uvicorn --workers 3 (port 19744) ══
+  Supervisor PID              : 10312
+  Worker OS PIDs (3)          : [8736, 31784, 34772]
+  GET /api/health             : {"status": "ok", "modelAvailable": true, "modelFile": "experimental_baseline.joblib", "databaseAvailable": true, "databaseError": null, "rateLimiterBackend": "memory", "rateLimiterDegraded": false}
+  Burst requests fired        : 20 (fresh TCP sockets, Connection: close)
+  Burst wall time             : 2151.6 ms
+  Per-request HTTP statuses   : [401, 429, 401, 401, 401, 401, 429, 401, 401, 401, 401, 401, 401, 401, 429, 401, 401, 401, 429, 429]
+  Status summary              : 401=15, 429=5, other={401: 15, 429: 5}
+  Sample 429 Retry-After hdrs : ['60', '60', '60', '60', '60']
+
+── Final Verdict ──
+  [PASS] RATE_LIMIT_BACKEND=redis  (--workers 3): 401=6 (exact configured max=6), 429=14
+  [PASS] RATE_LIMIT_BACKEND=memory (--workers 3): 401=15 (> 6; per-process memory over-admitted 2.50x!), 429=5

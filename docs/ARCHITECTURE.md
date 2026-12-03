@@ -113,3 +113,19 @@ FloodPred supports two explicitly selectable session transport modes controlled 
 3. **Defense-in-Depth Mitigations Across Both Modes**:
    - **Strict CSP**: Enforces `default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'`, blocking inline scripts (`'unsafe-inline'` is prohibited in `script-src`) and `eval()` while permitting required stylesheet, font, OpenStreetMap/CARTO/ArcGIS map tile, and Open-Meteo/API `connect-src` origins.
    - **Input Sanitization & Escaping**: Usernames are restricted to `^[A-Za-z0-9_.-]{3,50}$`, emails are validated via `EmailStr` (`<= 120` chars), React escapes rendered text nodes by default, and transactional emails HTML-escape all user values while redacting reset tokens from server logs.
+
+### 4.3 Multi-Worker Rate Limiting: Atomic Redis Lua Sliding Window & Graceful Degradation (`R4`)
+
+`backend/rate_limit.py` supports two `RateLimiterBackend` implementations selected via `RATE_LIMIT_BACKEND` (`memory` | `redis`) and `REDIS_URL` (`redis://localhost:6379/0` in `docker-compose.yml`):
+
+1. **Single-Worker Development (`RATE_LIMIT_BACKEND=memory`, default)**:
+   - Uses `InMemoryRateLimiter` storing sliding-window timestamps in process memory. Under multi-worker deployments (`uvicorn --workers N`), isolated per-process heaps allow up to $N \times \text{max\_attempts}$ requests before all workers saturate (verified in `docs/verification/r4_multiworker_proof.txt`).
+
+2. **Multi-Worker Production (`RATE_LIMIT_BACKEND=redis`)**:
+   - Uses `RedisRateLimiter`, which executes an atomic sorted-set (`ZSET`) sliding-window Lua script via `EVAL`. Because Redis executes `EVAL` scripts atomically (`ZREMRANGEBYSCORE` -> `ZCARD` -> `ZRANGE WITHSCORES` / `ZADD` -> `PEXPIRE`), concurrent OS worker processes cannot race under burst traffic, enforcing the exact global ceiling (e.g., `6` failed logins per `(ip, username)` per `60s`) with deterministic `Retry-After` headers and injectable clock support for unit tests.
+   - **Bounded Latency (`<= 100 ms`)**: `create_redis_client` configures `socket_timeout=0.08`, `socket_connect_timeout=0.08`, and `Retry(NoBackoff(), 0)` paired with a `2.0s` local probe cooldown when degraded so a Redis network partition never stalls authentication or prediction endpoints.
+
+3. **Failure-Mode Architecture: Automatic Fallback-to-Memory vs. Fail-Open / Fail-Closed**:
+   - **Why Never Fail-Open**: Failing open (allowing unlimited requests when Redis is down) would completely disable brute-force login protection during a cache outage.
+   - **Why Not Hard Fail-Closed (`HTTP 503`)**: Rejecting every login and flood prediction request during a transient Redis restart would block emergency responders during an active flood event.
+   - **Chosen Strategy — Fail-Back to Per-Worker `InMemoryRateLimiter` + Explicit Health Degradation**: If `RATE_LIMIT_BACKEND=redis` cannot reach Redis at startup (`ping()`) or during any runtime `check()` call, `backend/rate_limit.py` logs `logger.error(...)` (with credentials redacted), switches seamlessly to its internal `InMemoryRateLimiter` (bounding brute-force traffic per worker rather than failing open), and sets `rateLimiterBackend="memory"`, `rateLimiterDegraded=true`, and overall `status="degraded"` on `GET /api/health` for operator alerting. Once the probe cooldown elapses and Redis responds again, `RedisRateLimiter` heals automatically (`rateLimiterBackend="redis"`, `rateLimiterDegraded=false`).
