@@ -47,7 +47,7 @@ export default defineConfig({
           if (id.includes('jspdf')) {
             return 'export-pdf'
           }
-          if (id.includes('xlsx')) {
+          if (id.includes('exceljs')) {
             return 'export-vendor'
           }
           return undefined

@@ -1,5 +1,5 @@
 // Shared, real export helpers used by Reports.jsx and Alerts.jsx.
-// PDF generation uses jsPDF; Excel generation uses SheetJS (xlsx).
+// PDF generation uses jsPDF; Excel generation uses ExcelJS (exceljs).
 // Both are dynamically imported on demand so initial page loads never download
 // heavy PDF/Excel vendor libraries.
 
@@ -42,13 +42,45 @@ export async function downloadPdf({ title, subtitle, rows = [], filename = 'repo
   doc.save(filename)
 }
 
+/** Build a real .xlsx workbook buffer from an array of row objects using ExcelJS. */
+export async function buildExcelBuffer({ sheetName = 'Sheet1', data = [] }) {
+  const excelModule = await import('exceljs')
+  const ExcelJS = excelModule.default ?? excelModule
+  const workbook = new ExcelJS.Workbook()
+  const worksheet = workbook.addWorksheet(sheetName)
+
+  const headerSet = new Set()
+  data.forEach((row) => {
+    if (row && typeof row === 'object') {
+      Object.keys(row).forEach((key) => headerSet.add(key))
+    }
+  })
+  const headers = Array.from(headerSet)
+  if (headers.length > 0) {
+    worksheet.columns = headers.map((key) => ({ header: key, key }))
+    data.forEach((row) => {
+      worksheet.addRow(row)
+    })
+  }
+
+  return workbook.xlsx.writeBuffer()
+}
+
 /** Download a real .xlsx workbook from an array of row objects. */
 export async function downloadExcel({ sheetName = 'Sheet1', data = [], filename = 'report.xlsx' }) {
-  const XLSX = await import('xlsx')
-  const worksheet = XLSX.utils.json_to_sheet(data)
-  const workbook = XLSX.utils.book_new()
-  XLSX.utils.book_append_sheet(workbook, worksheet, sheetName)
-  XLSX.writeFile(workbook, filename)
+  const buffer = await buildExcelBuffer({ sheetName, data })
+  const blob = new window.Blob([buffer], {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  })
+  const objectUrl = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = objectUrl
+  link.download = filename
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  URL.revokeObjectURL(objectUrl)
+  return buffer
 }
 
 /** Share via the native Web Share API if available, else copy a summary to the clipboard. */
