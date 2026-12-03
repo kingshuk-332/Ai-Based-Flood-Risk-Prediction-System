@@ -2,7 +2,26 @@
 
 All notable security, ML integrity, API contract, and frontend hardening changes to **FloodPred** are documented in this file.
 
-## [Unreleased] — Audit Follow-Up (`fix/audit-followup`)
+## [Unreleased] — Audit Follow-Up 2 (`fix/audit-followup-2`)
+
+### 🛡️ Zero-`'unsafe-inline'` Style CSP, Lazy Chunk Budgets & Dependency Lifecycle Governance (`S1`, `S2`, `S3`)
+
+- **Empirical `style-src` CSP Tightening — Tier `(i)` Zero `'unsafe-inline'` (`S1`)**:
+  - Measured `securitypolicyviolation` events across all 12 core routes plus `/district/dhemaji` and `/alerts` (`docs/verification/csp/style-violations.json`), proving that all `13` pre-fix inline style violations came solely from runtime `<style>` injections inside `apexcharts@6.7.0` on `/live-monitoring` (`0` violations from FloodPred app code, `framer-motion`, `recharts`, `leaflet`, `@radix-ui/*`, `jspdf`, or `exceljs`).
+  - Configured `chart: { injectStyleSheet: false }` with static `apexcharts/dist/apexcharts.css` and `apexcharts/dist/apexcharts-legend.css` imports in lazy `src/components/monitoring/LiveCharts.jsx`, and removed the redundant CDN `unpkg.com/leaflet@1.9.4/dist/leaflet.css` `<link>` from `index.html`.
+  - Tightened production CSP across `scripts/csp-policy.mjs` / `vite.config.js`, `backend/security_headers.py`, and `docs/deploy/nginx.conf.example` to **`style-src 'self' https://fonts.googleapis.com; style-src-elem 'self' https://fonts.googleapis.com; style-src-attr 'none'`** (`script-src 'self'` unchanged; `'unsafe-inline'` completely absent in production), verified by 4 negative browser enforcement checks in `e2e/csp_smoke.py` and Node/Python parity tests in `backend/tests/test_r1_csp_headers.py`.
+- **Runtime Lazy Vendor Chunk Proof, Fault-Injection Recovery & Bundle Size Budgets (`S2`)**:
+  - Named Rollup vendor chunks explicitly (`vendor-exceljs`, `vendor-apexcharts`, `recharts`, `export-pdf`, `leaflet`, `react`) and pinned `vite/preload-helper` + `clsx` to `react`, cutting `dist/index.html` `<link rel="modulepreload">` tags from `3` (`394.60 kB` gzip) to `1` (`react` only; `0` bytes of `vendor-exceljs` or `vendor-apexcharts` preloaded) and emitting an interactive Rollup bundle treemap (`docs/verification/bundle/treemap.html`).
+  - Added `ChunkErrorBoundary` (`Retry` button + `lazyWithRetry`), a one-shot `sessionStorage`-guarded `vite:preloadError` listener in `src/main.jsx`, visible `ToastContext` error handling on `exceljs` / `jspdf` export chunk failures, and hover/focus idle prefetching (`src/lib/chunkPrefetch.js`), verified end-to-end via Playwright network + fault-injection suite `e2e/lazy_chunks_smoke.py` (`docs/verification/bundle/network.md`).
+  - Added `bundle-baseline.json` and `npm run check:size` (`scripts/check-bundle-size.mjs`, wired into `.github/workflows/ci.yml` alongside `e2e/lazy_chunks_smoke.py`) enforcing entry JS `<= 120 kB` gzip (`92.34 kB` actual), non-vendor chunks `<= 150 kB` gzip, `<= +10%` vendor chunk growth, and `0` forbidden `modulepreload` links. Documented measured `KEEP` decisions for `exceljs@4.4.0` (`271.33 kB` gzip, click-only) and `apexcharts@6.7.0` (`249.11 kB` gzip, `/live-monitoring` only).
+- **Empirical `recharts@2.15.4` Verification, `spike/recharts-v3` Diff & Lifecycle Guard Rails (`S3`)**:
+  - Recorded dated (`2026-12-03`) npm registry, React `18.3.1` peer-dependency, GitHub Releases, and full 39-package (`40`-instance) transitive `npm audit` proofs (`0` advisories) under `docs/verification/deps/recharts-v2-verification.txt` and `docs/verification/deps/recharts-transitive-audit.json`.
+  - Executed an isolated `spike/recharts-v3` (`recharts@3.11.3`) upgrade, CSP check, bundle comparison (`+71.67 kB` raw / `+26.31 kB` gzip `+23.27%` `recharts` chunk growth from Redux dependencies), and `1440x900` Playwright pixel-diff evaluation across 4 chart views (`17.21%` exact / `9.35%` chart-box diff on `/historical`, `<Cell>` deprecation), documenting an evidence-backed **NO-GO** verdict in `docs/verification/deps/recharts-v3-spike.md`.
+  - Pinned exact `"recharts": "2.15.4"` in `package.json` & `package-lock.json`, added `.github/dependabot.yml` (ignoring `recharts >= 3.0.0` major bumps while allowing security updates), added monthly + `workflow_dispatch` `.github/workflows/security-audit.yml`, updated `docs/SECURITY.md` (`2027-06-03` review date), and added `backend/tests/test_s3_recharts_guardrails.py`.
+
+---
+
+## Audit Follow-Up (`fix/audit-followup`)
 
 ### 🛡️ Browser-Verified CSP, Cookie Auth & Multi-Worker Security (`R1`, `R2`, `R4`)
 

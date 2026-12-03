@@ -1,0 +1,32 @@
+name: Monthly Dependency Security Audit
+
+"on":
+  schedule:
+    - cron: '0 6 1 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  npm-security-audit:
+    name: Production npm Audit & Allow-List Gate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js from .nvmrc
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: ".nvmrc"
+          cache: "npm"
+
+      - name: Install locked frontend dependencies
+        run: npm ci
+
+      - name: Run production npm audit (high/critical gate)
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Enforce docs/SECURITY.md Accepted Risk Allow-List & review dates
+        run: node e2e/check_npm_audit_allowlist.mjs

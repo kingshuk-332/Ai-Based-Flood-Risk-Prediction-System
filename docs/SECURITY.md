@@ -57,16 +57,26 @@ Every package flagged by `npm audit --omit=dev` (7 advisories) and `npm audit` (
 
 ---
 
-## 3. `recharts@2.15.4` Deprecation Assessment
+## 3. `recharts@2.15.4` Deprecation Assessment & Lifecycle Governance
 
-Inspection of `npm view recharts@2.15.4 deprecated` returned:
+Empirical inspection of `npm view recharts@2.15.4 deprecated`, `npm view recharts dist-tags --json`, `npm view recharts time --json`, `npm ls recharts --all --json`, `package-lock.json`, `npm audit --omit=dev --json`, and GitHub Releases (`https://api.github.com/repos/recharts/recharts/releases?per_page=15`) on **`2026-12-03`** (recorded verbatim in [`docs/verification/deps/recharts-v2-verification.txt`](verification/deps/recharts-v2-verification.txt) and [`docs/verification/deps/recharts-transitive-audit.json`](verification/deps/recharts-transitive-audit.json)) returned:
 
 > `1.x and 2.x branches are no longer active. Bump to Recharts v3 to receive latest features and bugfixes. See https://github.com/recharts/recharts/wiki/3.0-migration-guide`
 
-**Security Finding & Decision**:
-- Neither `npm audit --omit=dev` nor `npm audit` reports **any** security advisory on `recharts@2.15.4` or its transitive `d3-*` / `victory-vendor` packages (`0` advisories).
-- Recharts v3 introduces breaking component/legend/tooltip/responsive-container API changes across multiple analytics views (`ChartsSection.jsx`, `TopCards.jsx`, `HydroCharts.jsx`, `ThresholdChart.jsx`, `HistoricalAnalysis.jsx`, `RiverWaterLevel.jsx`, `DistrictDrawer.jsx`).
-- Per project risk policy, **we do not perform an unscheduled major migration to `recharts@3` without a concrete security advisory**; `recharts@^2.12.7` (resolved `2.15.4`) is retained and scheduled for routine major-version review.
+**Empirical Security & Migration Spike Findings (`2026-12-03`)**:
+- **Transitive Advisory Audit**: Neither `npm audit --omit=dev` nor full `npm audit` reports any security advisory (`0` advisories as verified on `2026-12-03` in [`docs/verification/deps/recharts-v2-verification.txt`](verification/deps/recharts-v2-verification.txt) and [`docs/verification/deps/recharts-transitive-audit.json`](verification/deps/recharts-transitive-audit.json)) across `recharts@2.15.4` or any of its **39 unique transitive packages** (`40` lockfile instances, including `victory-vendor@36.9.2`, `d3-*`, `recharts-scale@0.4.5`, `react-smooth@4.0.4`, `lodash@4.18.1`, `clsx@2.1.1`, `eventemitter3@4.0.7`, `fast-equals@5.4.1`, and `tiny-invariant@1.3.3`).
+- **React 18 Peer Compatibility**: `recharts@2.15.4` declares `peerDependencies` `"react": "^16.0.0 || ^17.0.0 || ^18.0.0 || ^19.0.0"` and `"react-dom": "^16.0.0 || ^17.0.0 || ^18.0.0 || ^19.0.0"`, verified clean against `react@18.3.1` / `react-dom@18.3.1` (`npm ls react react-dom recharts` in [`docs/verification/deps/recharts-v2-verification.txt`](verification/deps/recharts-v2-verification.txt)).
+- **Throwaway `spike/recharts-v3` Evaluation**: An isolated upgrade experiment to `recharts@3.11.3` ([`docs/verification/deps/recharts-v3-spike.md`](verification/deps/recharts-v3-spike.md)) demonstrated a **`+71.67 kB` raw / `+26.31 kB` gzip (`+23.27%`)** `recharts` vendor chunk size regression (`421.23 kB` / `113.05 kB` gzip -> `492.90 kB` / `139.36 kB` gzip) due to `@reduxjs/toolkit`, `react-redux`, `reselect`, `immer`, and `es-toolkit`, plus a new mandatory `react-is` peer dependency, `<Cell>` deprecation in `src/pages/HistoricalAnalysis.jsx`, and measurable SVG rendering/layout diffs across chart views.
+- **Automated Guard Rails**:
+  1. `package.json` and `package-lock.json` pin exact `"recharts": "2.15.4"` (no `^` or `~` range).
+  2. `.github/dependabot.yml` enables weekly npm security updates while ignoring unscheduled `recharts >= 3.0.0` major bumps.
+  3. `.github/workflows/security-audit.yml` runs a monthly scheduled (`cron: '0 6 1 * *'`) + `workflow_dispatch` production `npm audit --omit=dev --audit-level=high` and `node e2e/check_npm_audit_allowlist.mjs` gate, triggering immediate re-evaluation if any advisory ever surfaces in `recharts@2.15.4` or its transitive tree.
+
+### Structured Dependency Lifecycle Decision Table
+
+| package | decision | rationale | review date | owner |
+| --- | --- | --- | --- | --- |
+| `recharts@2.15.4` | **Retain & Pin Exact `2.15.4` (NO-GO on v3 major upgrade)** | `0` security advisories across `recharts@2.15.4` and all 39 unique transitive dependencies (`40` lockfile instances) verified on `2026-12-03` ([`docs/verification/deps/recharts-v2-verification.txt`](verification/deps/recharts-v2-verification.txt), [`docs/verification/deps/recharts-transitive-audit.json`](verification/deps/recharts-transitive-audit.json)); `spike/recharts-v3` (`recharts@3.11.3`) adds `+71.67 kB` raw / `+26.31 kB` gzip (`+23.27%`, exceeding the `+10%` vendor chunk budget), adds `react-is` peer requirement, deprecates `<Cell>`, and alters rendered SVG output ([`docs/verification/deps/recharts-v3-spike.md`](verification/deps/recharts-v3-spike.md)). Guarded by `.github/dependabot.yml` and monthly `.github/workflows/security-audit.yml`. | `2027-06-03` | `Frontend & Security Engineering (@kingshuk-332)` |
 
 ---
 
@@ -93,4 +103,4 @@ Currently, **zero** `high`, `critical`, `moderate`, or `low` advisories exist in
 
 | package | severity | reason | mitigation | review date |
 | --- | --- | --- | --- | --- |
-| `(none)` | `none` | Zero open `npm audit` vulnerabilities remain in production or dev dependencies after R5 remediation. (`recharts@2.15.4` carries a maintainer v2 EOL deprecation notice with `0` security advisories.) | Enforced continuously in CI via `node e2e/check_npm_audit_allowlist.mjs` and quarterly dependency review. | `2027-03-03` |
+| `(none)` | `none` | Zero open `npm audit` vulnerabilities remain in production or dev dependencies after R5 remediation (`recharts@2.15.4` carries a maintainer v2 EOL deprecation notice with `0` security advisories verified on `2026-12-03` in [`docs/verification/deps/recharts-v2-verification.txt`](verification/deps/recharts-v2-verification.txt)). | Enforced continuously in CI and monthly via `.github/workflows/security-audit.yml` (`node e2e/check_npm_audit_allowlist.mjs`) with next `recharts` lifecycle review on `2027-06-03`. | `2027-06-03` |

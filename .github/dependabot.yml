@@ -1,0 +1,22 @@
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "UTC"
+    open-pull-requests-limit: 10
+    labels:
+      - "dependencies"
+      - "security"
+    # recharts@2.15.4 is intentionally pinned after empirical v3 migration spike evaluation
+    # (+71.67 kB raw / +26.31 kB gzip Redux state bundle increase, deprecated <Cell> API,
+    # and chart curve/layout diffs with 0 security advisories in v2 or its 39 transitive deps).
+    # Security updates remain active; ignore unscheduled recharts >= 3.0.0 major bumps until
+    # scheduled lifecycle review (see docs/verification/deps/recharts-v3-spike.md & docs/SECURITY.md).
+    ignore:
+      - dependency-name: "recharts"
+        versions:
+          - ">= 3.0.0"

@@ -1,0 +1,1041 @@
+================================================================================
+FloodPred Assam — S3 Empirical Verification of recharts@2.15.4 & Transitive Tree
+Date Checked: 2026-12-03 (UTC timestamp: 2026-12-03T17:32:28.632Z)
+================================================================================
+
+1) $ npm view recharts@2.15.4 deprecated
+--------------------------------------------------------------------------------
+1.x and 2.x branches are no longer active. Bump to Recharts v3 to receive latest features and bugfixes. See https://github.com/recharts/recharts/wiki/3.0-migration-guide
+
+2) $ npm view recharts dist-tags --json
+--------------------------------------------------------------------------------
+[
+  {
+    "alpha": "3.0.0-alpha.9",
+    "beta": "3.0.0-beta.2",
+    "canary": "3.11.0-canary.10",
+    "latest": "3.11.3"
+  }
+]
+
+3) $ npm view recharts time --json (2.12.x–2.15.x & 3.x release timeline + full JSON)
+--------------------------------------------------------------------------------
+-- Key 2.12.x–2.15.x and 3.x timestamps --
+{
+  "created": "2015-08-07T07:04:41.432Z",
+  "modified": "2026-11-29T12:53:10.746Z",
+  "2.12.0": "2024-02-09T01:04:47.474Z",
+  "2.12.1": "2024-02-20T17:52:14.174Z",
+  "2.12.2": "2024-03-01T06:41:06.917Z",
+  "2.12.3": "2024-03-15T22:15:56.192Z",
+  "2.12.4": "2024-04-04T00:38:37.049Z",
+  "2.12.5": "2024-04-12T16:26:37.968Z",
+  "2.12.6": "2024-04-21T06:19:42.308Z",
+  "2.12.7": "2024-05-08T05:41:59.515Z",
+  "2.13.0-alpha.0": "2024-05-24T02:48:27.688Z",
+  "2.13.0-alpha.1": "2024-05-24T22:16:02.383Z",
+  "2.13.0-alpha.2": "2024-05-26T18:51:53.975Z",
+  "2.13.0-alpha.3": "2024-05-28T16:50:54.024Z",
+  "2.13.0-alpha.4": "2024-06-02T07:25:16.526Z",
+  "2.13.0-alpha.5": "2024-09-05T17:31:18.348Z",
+  "2.13.0": "2024-10-10T21:35:53.057Z",
+  "2.13.1": "2024-10-29T23:27:45.978Z",
+  "2.13.2": "2024-10-30T13:48:06.403Z",
+  "2.13.3": "2024-11-01T19:18:41.529Z",
+  "2.14.0": "2024-12-02T21:04:36.568Z",
+  "2.14.1": "2024-12-03T05:08:11.652Z",
+  "2.15.0": "2024-12-12T20:07:11.572Z",
+  "3.0.0-alpha.0": "2024-12-30T05:19:56.799Z",
+  "3.0.0-alpha.1": "2025-01-06T19:08:30.946Z",
+  "3.0.0-alpha.2": "2025-01-09T19:02:08.771Z",
+  "3.0.0-alpha.3": "2025-01-16T18:31:18.084Z",
+  "3.0.0-alpha.4": "2025-01-21T00:44:59.391Z",
+  "3.0.0-alpha.5": "2025-01-22T15:54:20.270Z",
+  "2.15.1": "2025-01-28T00:14:23.172Z",
+  "3.0.0-alpha.6": "2025-02-03T22:32:29.175Z",
+  "3.0.0-alpha.7": "2025-02-10T21:23:06.456Z",
+  "3.0.0-alpha.8": "2025-02-26T01:59:41.100Z",
+  "3.0.0-alpha.9": "2025-03-16T21:16:03.761Z",
+  "2.15.2": "2025-04-03T06:30:57.095Z",
+  "2.15.3": "2025-04-18T04:58:59.165Z",
+  "3.0.0-beta.0": "2025-04-20T17:21:03.539Z",
+  "3.0.0-beta.1": "2025-05-11T17:38:17.313Z",
+  "3.0.0-beta.2": "2025-06-18T14:10:31.300Z",
+  "2.15.4": "2025-06-20T21:43:56.808Z",
+  "3.0.0": "2025-06-23T05:51:39.649Z",
+  "3.0.1": "2025-06-26T18:31:11.211Z",
+  "3.0.2": "2025-06-26T22:54:40.064Z",
+  "3.1.0": "2025-07-09T01:01:18.146Z",
+  "3.1.1": "2025-08-05T00:55:41.333Z",
+  "3.1.2": "2025-08-05T16:12:33.561Z",
+  "3.2.0": "2025-09-09T00:17:01.148Z",
+  "3.2.1": "2025-09-16T07:37:32.169Z",
+  "3.3.0": "2025-10-17T06:02:47.551Z",
+  "3.4.0": "2025-11-10T07:03:44.647Z",
+  "3.4.1": "2025-11-10T08:03:35.543Z",
+  "3.5.0": "2025-11-23T05:49:22.519Z",
+  "3.5.1": "2025-11-28T06:34:21.175Z",
+  "3.6.0": "2025-12-15T06:51:54.466Z",
+  "3.7.0": "2026-01-21T21:11:48.437Z",
+  "3.8.0": "2026-03-06T21:58:48.207Z",
+  "3.8.1": "2026-03-25T12:12:20.764Z",
+  "3.9.0-canary.0": "2026-06-07T02:02:50.234Z",
+  "3.9.0": "2026-06-23T13:24:45.056Z",
+  "3.9.1": "2026-06-30T11:24:17.027Z",
+  "3.9.2": "2026-07-04T03:09:25.298Z",
+  "3.10.0": "2026-07-20T20:33:58.663Z",
+  "3.10.1": "2026-07-25T15:23:05.240Z",
+  "3.11.0-canary.0": "2026-08-23T20:01:26.837Z",
+  "3.11.0-canary.1": "2026-09-08T09:27:43.974Z",
+  "3.11.0-canary.2": "2026-09-08T11:31:15.373Z",
+  "3.11.0-canary.3": "2026-09-09T11:06:01.414Z",
+  "3.11.0-canary.4": "2026-09-21T20:19:32.263Z",
+  "3.11.0-canary.5": "2026-10-03T12:07:41.797Z",
+  "3.11.0-canary.6": "2026-10-13T01:03:37.603Z",
+  "3.11.0-canary.7": "2026-10-24T13:27:12.628Z",
+  "3.11.0-canary.8": "2026-10-29T15:12:26.501Z",
+  "3.11.0-canary.9": "2026-11-03T01:07:05.920Z",
+  "3.11.0-canary.10": "2026-11-16T14:27:56.979Z",
+  "3.11.0": "2026-11-17T16:54:56.373Z",
+  "3.11.1": "2026-11-23T20:25:42.474Z",
+  "3.11.2": "2026-11-27T11:03:37.951Z",
+  "3.11.3": "2026-11-29T12:53:10.340Z"
+}
+
+-- Full verbatim `npm view recharts time --json` --
+[
+  {
+    "created": "2015-08-07T07:04:41.432Z",
+    "modified": "2026-11-29T12:53:10.746Z",
+    "0.1.0": "2015-08-07T07:04:41.432Z",
+    "0.2.0": "2015-12-28T02:01:33.489Z",
+    "0.2.1": "2015-12-28T13:11:59.679Z",
+    "0.2.2": "2016-01-04T11:09:00.689Z",
+    "0.2.3": "2016-01-04T11:32:04.237Z",
+    "0.3.0": "2016-01-05T10:25:03.031Z",
+    "0.3.1": "2016-01-06T07:56:40.398Z",
+    "0.3.2": "2016-01-06T12:51:48.100Z",
+    "0.3.3": "2016-01-07T10:07:46.204Z",
+    "0.3.4": "2016-01-07T11:03:57.795Z",
+    "0.3.5": "2016-01-07T11:51:12.229Z",
+    "0.3.6": "2016-01-07T12:01:29.770Z",
+    "0.3.7": "2016-01-07T12:10:36.135Z",
+    "0.3.8": "2016-01-08T08:53:02.539Z",
+    "0.3.9": "2016-01-08T11:55:04.967Z",
+    "0.3.10": "2016-01-11T03:23:08.035Z",
+    "0.3.11": "2016-01-11T05:51:56.302Z",
+    "0.3.12": "2016-01-11T06:26:54.755Z",
+    "0.3.13": "2016-01-11T07:44:19.471Z",
+    "0.3.14": "2016-01-12T10:01:15.205Z",
+    "0.3.15": "2016-01-13T10:05:18.320Z",
+    "0.3.16": "2016-01-13T12:48:22.288Z",
+    "0.3.17": "2016-01-13T13:48:52.179Z",
+    "0.3.18": "2016-01-13T14:19:55.301Z",
+    "0.3.19": "2016-01-15T07:18:42.031Z",
+    "0.3.20": "2016-01-15T08:32:41.401Z",
+    "0.3.21": "2016-01-22T13:28:04.336Z",
+    "0.4.0": "2016-01-26T03:30:49.768Z",
+    "0.4.1": "2016-01-27T03:40:06.044Z",
+    "0.4.2": "2016-01-28T07:44:02.754Z",
+    "0.4.3": "2016-01-28T08:14:29.192Z",
+    "0.4.5": "2016-01-29T08:35:29.400Z",
+    "0.4.6": "2016-01-29T13:32:59.568Z",
+    "0.4.7": "2016-02-01T09:39:33.962Z",
+    "0.4.8": "2016-02-02T12:02:37.801Z",
+    "0.4.9": "2016-02-02T14:27:57.384Z",
+    "0.5.0": "2016-02-03T12:43:53.603Z",
+    "0.5.1": "2016-02-04T10:29:25.409Z",
+    "0.5.2": "2016-02-04T11:24:57.718Z",
+    "0.6.0": "2016-02-05T12:54:53.581Z",
+    "0.6.1": "2016-02-05T14:58:33.276Z",
+    "0.6.2": "2016-02-09T04:09:53.098Z",
+    "0.6.3": "2016-02-10T14:49:05.194Z",
+    "0.7.0": "2016-02-17T14:44:26.025Z",
+    "0.8.0": "2016-02-22T10:04:35.401Z",
+    "0.8.1": "2016-02-24T09:19:00.619Z",
+    "0.8.2": "2016-02-24T09:50:26.178Z",
+    "0.8.3": "2016-02-25T12:23:53.119Z",
+    "0.8.4": "2016-03-02T02:39:15.713Z",
+    "0.8.5": "2016-03-08T06:29:42.522Z",
+    "0.8.6": "2016-03-09T12:44:38.443Z",
+    "0.8.7": "2016-03-21T03:15:33.984Z",
+    "0.8.8": "2016-03-25T13:58:49.800Z",
+    "0.9.0": "2016-04-07T12:08:56.142Z",
+    "0.9.1": "2016-04-08T08:35:57.906Z",
+    "0.9.2": "2016-04-12T03:49:11.418Z",
+    "0.9.3": "2016-04-12T12:59:42.830Z",
+    "0.10.0": "2016-04-21T13:42:16.903Z",
+    "0.10.1": "2016-04-27T12:43:52.918Z",
+    "0.10.2": "2016-05-04T06:47:33.035Z",
+    "0.10.3": "2016-05-04T07:17:03.220Z",
+    "0.10.4": "2016-05-05T13:01:13.012Z",
+    "0.10.5": "2016-05-09T06:54:00.794Z",
+    "0.10.6": "2016-05-25T12:40:48.036Z",
+    "0.10.7": "2016-05-30T12:21:34.175Z",
+    "0.10.8": "2016-06-02T11:37:31.319Z",
+    "0.10.9": "2016-06-12T06:20:17.507Z",
+    "0.10.10": "2016-06-13T12:05:11.783Z",
+    "0.11.0": "2016-06-16T16:04:55.815Z",
+    "0.12.0": "2016-06-23T16:02:53.465Z",
+    "0.12.1": "2016-06-24T08:28:05.307Z",
+    "0.12.2": "2016-06-29T08:52:05.441Z",
+    "0.12.3": "2016-06-30T11:25:15.822Z",
+    "0.12.4": "2016-07-08T08:25:35.708Z",
+    "0.12.5": "2016-07-12T12:07:24.738Z",
+    "0.12.6": "2016-07-21T09:40:14.661Z",
+    "0.12.7": "2016-07-25T13:16:28.645Z",
+    "0.12.8": "2016-08-01T11:29:25.779Z",
+    "0.13.0": "2016-08-03T13:51:58.921Z",
+    "0.13.1": "2016-08-08T13:07:07.436Z",
+    "0.13.2": "2016-08-15T12:27:36.211Z",
+    "0.13.3": "2016-08-17T10:49:19.950Z",
+    "0.13.4": "2016-08-24T15:16:44.718Z",
+    "0.14.1": "2016-09-12T09:30:55.264Z",
+    "0.14.2": "2016-09-19T08:02:01.992Z",
+    "0.15.0": "2016-09-23T12:21:03.779Z",
+    "0.15.1": "2016-09-26T05:00:19.610Z",
+    "0.15.2": "2016-10-12T16:09:11.087Z",
+    "0.15.3": "2016-10-28T01:40:24.613Z",
+    "0.16.0": "2016-11-03T03:29:13.983Z",
+    "0.16.1": "2016-11-03T10:00:54.412Z",
+    "0.16.2": "2016-11-04T09:47:45.087Z",
+    "0.17.1": "2016-11-08T13:19:26.263Z",
+    "0.18.0": "2016-11-15T12:19:53.781Z",
+    "0.19.0": "2016-11-23T13:01:56.099Z",
+    "0.19.1": "2016-12-15T03:39:33.296Z",
+    "0.20.0": "2016-12-26T13:16:13.792Z",
+    "0.20.1": "2016-12-28T13:28:13.281Z",
+    "0.20.2": "2017-01-05T11:45:44.446Z",
+    "0.20.3": "2017-01-17T07:07:55.543Z",
+    "0.20.4": "2017-01-17T13:18:33.817Z",
+    "0.20.5": "2017-01-17T15:51:51.580Z",
+    "0.20.6": "2017-02-08T01:56:34.564Z",
+    "0.20.7": "2017-02-15T02:27:21.479Z",
+    "0.20.8": "2017-02-15T03:52:31.062Z",
+    "0.21.0": "2017-02-28T12:01:10.688Z",
+    "0.21.1": "2017-02-28T13:29:46.322Z",
+    "0.21.2": "2017-03-01T13:29:48.322Z",
+    "0.22.0": "2017-04-05T06:36:17.970Z",
+    "0.22.1": "2017-04-13T09:34:30.356Z",
+    "0.22.2": "2017-04-18T05:42:12.447Z",
+    "0.22.3": "2017-04-19T09:04:23.798Z",
+    "0.22.4": "2017-04-26T13:17:15.865Z",
+    "1.0.0-alpha.0": "2017-05-24T11:32:35.795Z",
+    "1.0.0-alpha.1": "2017-06-11T14:00:43.231Z",
+    "1.0.0-alpha.2": "2017-07-10T12:52:31.337Z",
+    "1.0.0-alpha.3": "2017-08-12T08:13:32.696Z",
+    "1.0.0-alpha.4": "2017-08-21T13:40:38.664Z",
+    "1.0.0-apha.5": "2017-09-16T14:10:23.382Z",
+    "1.0.0-alpha.6": "2017-10-10T15:42:20.126Z",
+    "1.0.0-beta.0": "2017-10-24T10:54:13.246Z",
+    "1.0.0-beta.1": "2017-11-06T15:18:18.523Z",
+    "1.0.0-beta.2": "2017-11-17T07:58:14.997Z",
+    "1.0.0-beta.3": "2017-11-23T04:00:31.309Z",
+    "1.0.0-beta.4": "2017-11-23T16:02:55.108Z",
+    "1.0.0-beta.5": "2017-11-24T09:13:42.402Z",
+    "1.0.0-beta.6": "2017-12-02T07:37:49.333Z",
+    "1.0.0-beta.7": "2017-12-21T13:58:59.008Z",
+    "1.0.0-beta.8": "2018-01-09T09:23:36.695Z",
+    "0.22.5": "2018-01-09T13:21:53.361Z",
+    "1.0.0-beta.9": "2018-01-09T13:42:54.913Z",
+    "1.0.0-beta.10": "2018-01-31T02:29:38.348Z",
+    "1.0.0": "2018-07-05T10:37:38.659Z",
+    "1.0.1": "2018-07-05T15:03:47.964Z",
+    "1.1.0": "2018-07-19T11:51:28.975Z",
+    "1.2.0": "2018-09-07T05:48:44.722Z",
+    "1.3.0": "2018-09-28T02:52:31.739Z",
+    "1.3.1": "2018-09-29T14:17:47.096Z",
+    "1.3.2": "2018-10-07T05:20:03.327Z",
+    "1.3.3": "2018-10-10T08:17:44.525Z",
+    "1.3.4": "2018-10-13T14:22:19.918Z",
+    "1.3.5": "2018-10-25T03:56:19.814Z",
+    "1.3.6": "2018-11-07T09:52:36.829Z",
+    "1.4.0": "2018-11-15T14:14:38.307Z",
+    "1.4.1": "2018-11-16T10:56:20.108Z",
+    "1.4.2": "2018-12-21T03:54:39.939Z",
+    "1.4.3": "2019-02-12T09:45:58.662Z",
+    "1.4.4": "2019-02-15T07:24:16.500Z",
+    "1.5.0": "2019-02-15T10:06:20.786Z",
+    "1.6.0": "2019-05-14T13:18:11.900Z",
+    "1.6.1": "2019-05-20T08:29:09.341Z",
+    "1.6.2": "2019-05-22T05:49:46.923Z",
+    "1.7.0": "2019-08-08T13:05:13.484Z",
+    "1.7.1": "2019-08-13T02:18:14.316Z",
+    "1.8.0": "2019-10-15T13:36:40.132Z",
+    "1.8.1": "2019-10-16T07:27:12.970Z",
+    "1.8.2": "2019-10-17T12:32:51.371Z",
+    "1.8.3": "2019-10-17T14:13:03.994Z",
+    "1.8.4": "2019-10-22T02:51:18.770Z",
+    "1.8.5": "2019-10-22T12:24:20.875Z",
+    "2.0.0-beta.0": "2019-12-03T04:07:52.783Z",
+    "2.0.0-beta.1": "2019-12-03T06:33:38.429Z",
+    "2.0.0-beta.2": "2020-03-10T11:23:30.911Z",
+    "2.0.0-beta.3": "2020-03-13T04:11:54.645Z",
+    "2.0.0-beta.4": "2020-03-17T13:54:58.931Z",
+    "2.0.0-beta.5": "2020-03-26T11:23:56.393Z",
+    "2.0.0-beta.6": "2020-05-12T02:19:58.239Z",
+    "2.0.0-beta.7": "2020-09-08T06:21:58.284Z",
+    "2.0.0-beta.8": "2020-11-16T07:26:06.033Z",
+    "2.0.0": "2020-12-29T11:34:00.657Z",
+    "2.0.1": "2021-01-12T12:04:45.272Z",
+    "2.0.2": "2021-01-12T12:12:54.046Z",
+    "2.0.3": "2021-01-13T11:48:09.993Z",
+    "2.0.4": "2021-01-27T02:59:19.402Z",
+    "2.0.5": "2021-02-08T08:55:56.521Z",
+    "2.0.6": "2021-02-08T09:25:41.665Z",
+    "2.0.7": "2021-02-18T09:52:07.018Z",
+    "2.0.8": "2021-02-24T08:24:11.879Z",
+    "2.0.9": "2021-03-24T03:50:34.413Z",
+    "2.0.10": "2021-07-13T02:31:20.327Z",
+    "2.1.0": "2021-08-10T03:25:56.267Z",
+    "2.1.1": "2021-08-21T14:05:03.483Z",
+    "2.1.2": "2021-08-24T05:13:52.538Z",
+    "2.1.3": "2021-09-18T02:44:42.595Z",
+    "2.1.4": "2021-09-21T02:47:03.718Z",
+    "2.1.5": "2021-10-15T03:26:46.224Z",
+    "2.1.6": "2021-10-26T07:55:07.326Z",
+    "2.1.7": "2021-12-14T03:12:44.553Z",
+    "2.1.8": "2021-12-14T08:13:08.988Z",
+    "2.1.9": "2022-02-10T15:43:54.211Z",
+    "2.1.10": "2022-05-19T14:32:50.956Z",
+    "2.1.11": "2022-06-24T15:57:20.465Z",
+    "2.1.12": "2022-06-27T12:32:09.935Z",
+    "2.1.13": "2022-07-26T01:07:54.694Z",
+    "2.1.14": "2022-09-06T16:40:55.543Z",
+    "2.1.15": "2022-10-12T01:31:32.046Z",
+    "2.1.16": "2022-10-29T02:25:01.589Z",
+    "2.2.0": "2022-12-08T03:17:20.303Z",
+    "2.3.0-alpha.0": "2023-01-04T02:10:42.764Z",
+    "2.3.0-alpha.1": "2023-01-05T03:43:49.926Z",
+    "1.8.6": "2023-01-05T07:11:22.305Z",
+    "2.3.0": "2023-01-12T01:42:46.206Z",
+    "2.3.1": "2023-01-12T02:01:38.823Z",
+    "2.3.2": "2023-01-12T18:38:43.430Z",
+    "2.4.0": "2023-02-09T16:33:43.933Z",
+    "2.4.1": "2023-02-10T00:47:09.086Z",
+    "2.4.2": "2023-02-15T23:06:23.183Z",
+    "2.4.3": "2023-02-16T22:00:07.642Z",
+    "2.5.0": "2023-03-15T21:53:23.231Z",
+    "2.6.0": "2023-05-08T21:55:01.618Z",
+    "2.6.1": "2023-05-10T17:03:19.854Z",
+    "2.6.2": "2023-05-10T22:06:11.208Z",
+    "2.7.0-alpha.0": "2023-05-26T23:46:52.152Z",
+    "2.7.0": "2023-06-15T06:06:52.425Z",
+    "2.7.1": "2023-06-15T17:11:42.878Z",
+    "2.7.2": "2023-06-22T07:18:23.865Z",
+    "2.7.3": "2023-08-08T22:20:28.065Z",
+    "2.8.0": "2023-08-25T06:41:32.136Z",
+    "2.9.0": "2023-10-15T06:28:15.431Z",
+    "2.9.1": "2023-10-30T06:27:40.007Z",
+    "2.9.2": "2023-11-01T06:23:55.249Z",
+    "2.9.3": "2023-11-06T22:24:56.782Z",
+    "2.10.0": "2023-11-19T14:34:43.164Z",
+    "2.10.1": "2023-11-19T21:04:30.322Z",
+    "2.10.2": "2023-11-29T04:48:59.274Z",
+    "2.10.3": "2023-12-01T01:43:53.692Z",
+    "2.10.4": "2024-01-09T18:59:34.017Z",
+    "2.11.0": "2024-01-27T11:44:17.992Z",
+    "2.12.0": "2024-02-09T01:04:47.474Z",
+    "2.12.1": "2024-02-20T17:52:14.174Z",
+    "2.12.2": "2024-03-01T06:41:06.917Z",
+    "2.12.3": "2024-03-15T22:15:56.192Z",
+    "2.12.4": "2024-04-04T00:38:37.049Z",
+    "2.12.5": "2024-04-12T16:26:37.968Z",
+    "2.12.6": "2024-04-21T06:19:42.308Z",
+    "2.12.7": "2024-05-08T05:41:59.515Z",
+    "2.13.0-alpha.0": "2024-05-24T02:48:27.688Z",
+    "2.13.0-alpha.1": "2024-05-24T22:16:02.383Z",
+    "2.13.0-alpha.2": "2024-05-26T18:51:53.975Z",
+    "2.13.0-alpha.3": "2024-05-28T16:50:54.024Z",
+    "2.13.0-alpha.4": "2024-06-02T07:25:16.526Z",
+    "2.13.0-alpha.5": "2024-09-05T17:31:18.348Z",
+    "2.13.0": "2024-10-10T21:35:53.057Z",
+    "2.13.1": "2024-10-29T23:27:45.978Z",
+    "2.13.2": "2024-10-30T13:48:06.403Z",
+    "2.13.3": "2024-11-01T19:18:41.529Z",
+    "2.14.0": "2024-12-02T21:04:36.568Z",
+    "2.14.1": "2024-12-03T05:08:11.652Z",
+    "2.15.0": "2024-12-12T20:07:11.572Z",
+    "3.0.0-alpha.0": "2024-12-30T05:19:56.799Z",
+    "3.0.0-alpha.1": "2025-01-06T19:08:30.946Z",
+    "3.0.0-alpha.2": "2025-01-09T19:02:08.771Z",
+    "3.0.0-alpha.3": "2025-01-16T18:31:18.084Z",
+    "3.0.0-alpha.4": "2025-01-21T00:44:59.391Z",
+    "3.0.0-alpha.5": "2025-01-22T15:54:20.270Z",
+    "2.15.1": "2025-01-28T00:14:23.172Z",
+    "3.0.0-alpha.6": "2025-02-03T22:32:29.175Z",
+    "3.0.0-alpha.7": "2025-02-10T21:23:06.456Z",
+    "3.0.0-alpha.8": "2025-02-26T01:59:41.100Z",
+    "3.0.0-alpha.9": "2025-03-16T21:16:03.761Z",
+    "2.15.2": "2025-04-03T06:30:57.095Z",
+    "2.15.3": "2025-04-18T04:58:59.165Z",
+    "3.0.0-beta.0": "2025-04-20T17:21:03.539Z",
+    "3.0.0-beta.1": "2025-05-11T17:38:17.313Z",
+    "3.0.0-beta.2": "2025-06-18T14:10:31.300Z",
+    "2.15.4": "2025-06-20T21:43:56.808Z",
+    "3.0.0": "2025-06-23T05:51:39.649Z",
+    "3.0.1": "2025-06-26T18:31:11.211Z",
+    "3.0.2": "2025-06-26T22:54:40.064Z",
+    "3.1.0": "2025-07-09T01:01:18.146Z",
+    "3.1.1": "2025-08-05T00:55:41.333Z",
+    "3.1.2": "2025-08-05T16:12:33.561Z",
+    "3.2.0": "2025-09-09T00:17:01.148Z",
+    "3.2.1": "2025-09-16T07:37:32.169Z",
+    "3.3.0": "2025-10-17T06:02:47.551Z",
+    "3.4.0": "2025-11-10T07:03:44.647Z",
+    "3.4.1": "2025-11-10T08:03:35.543Z",
+    "3.5.0": "2025-11-23T05:49:22.519Z",
+    "3.5.1": "2025-11-28T06:34:21.175Z",
+    "3.6.0": "2025-12-15T06:51:54.466Z",
+    "3.7.0": "2026-01-21T21:11:48.437Z",
+    "3.8.0": "2026-03-06T21:58:48.207Z",
+    "3.8.1": "2026-03-25T12:12:20.764Z",
+    "3.9.0-canary.0": "2026-06-07T02:02:50.234Z",
+    "3.9.0": "2026-06-23T13:24:45.056Z",
+    "3.9.1": "2026-06-30T11:24:17.027Z",
+    "3.9.2": "2026-07-04T03:09:25.298Z",
+    "3.10.0": "2026-07-20T20:33:58.663Z",
+    "3.10.1": "2026-07-25T15:23:05.240Z",
+    "3.11.0-canary.0": "2026-08-23T20:01:26.837Z",
+    "3.11.0-canary.1": "2026-09-08T09:27:43.974Z",
+    "3.11.0-canary.2": "2026-09-08T11:31:15.373Z",
+    "3.11.0-canary.3": "2026-09-09T11:06:01.414Z",
+    "3.11.0-canary.4": "2026-09-21T20:19:32.263Z",
+    "3.11.0-canary.5": "2026-10-03T12:07:41.797Z",
+    "3.11.0-canary.6": "2026-10-13T01:03:37.603Z",
+    "3.11.0-canary.7": "2026-10-24T13:27:12.628Z",
+    "3.11.0-canary.8": "2026-10-29T15:12:26.501Z",
+    "3.11.0-canary.9": "2026-11-03T01:07:05.920Z",
+    "3.11.0-canary.10": "2026-11-16T14:27:56.979Z",
+    "3.11.0": "2026-11-17T16:54:56.373Z",
+    "3.11.1": "2026-11-23T20:25:42.474Z",
+    "3.11.2": "2026-11-27T11:03:37.951Z",
+    "3.11.3": "2026-11-29T12:53:10.340Z"
+  }
+]
+
+4) $ npm ls react react-dom recharts (Peer-Dependency Compatibility Check)
+--------------------------------------------------------------------------------
+floodpred@1.0.0 C:\Users\Kingshuk Das\.gemini\antigravity\brain\***\scratch\wt-s3
++-- @radix-ui/react-dialog@1.1.21
+| +-- @radix-ui/react-compose-refs@1.1.4
+| | `-- react@18.3.1 deduped
+| +-- @radix-ui/react-context@1.2.1
+| | `-- react@18.3.1 deduped
+| +-- @radix-ui/react-dismissable-layer@1.1.17
+| | +-- @radix-ui/react-use-effect-event@0.0.4
+| | | `-- react@18.3.1 deduped
+| | +-- react-dom@18.3.1 deduped
+| | `-- react@18.3.1 deduped
+| +-- @radix-ui/react-focus-guards@1.1.5
+| | `-- react@18.3.1 deduped
+| +-- @radix-ui/react-focus-scope@1.1.14
+| | +-- react-dom@18.3.1 deduped
+| | `-- react@18.3.1 deduped
+| +-- @radix-ui/react-id@1.1.3
+| | `-- react@18.3.1 deduped
+| +-- @radix-ui/react-portal@1.1.15
+| | +-- react-dom@18.3.1 deduped
+| | `-- react@18.3.1 deduped
+| +-- @radix-ui/react-presence@1.1.9
+| | +-- react-dom@18.3.1 deduped
+| | `-- react@18.3.1 deduped
+| +-- @radix-ui/react-primitive@2.1.8
+| | +-- react-dom@18.3.1 deduped
+| | `-- react@18.3.1 deduped
+| +-- @radix-ui/react-use-controllable-state@1.2.5
+| | `-- react@18.3.1 deduped
+| +-- @radix-ui/react-use-layout-effect@1.1.3
+| | `-- react@18.3.1 deduped
+| +-- react-dom@18.3.1 deduped
+| +-- react-remove-scroll@2.7.2
+| | +-- react-remove-scroll-bar@2.3.8
+| | | `-- react@18.3.1 deduped
+| | +-- react-style-singleton@2.2.3
+| | | `-- react@18.3.1 deduped
+| | +-- react@18.3.1 deduped
+| | +-- use-callback-ref@1.3.3
+| | | `-- react@18.3.1 deduped
+| | `-- use-sidecar@1.1.3
+| |   `-- react@18.3.1 deduped
+| `-- react@18.3.1 deduped
++-- @radix-ui/react-select@2.3.5
+| +-- @radix-ui/react-collection@1.1.13
+| | +-- react-dom@18.3.1 deduped
+| | `-- react@18.3.1 deduped
+| +-- @radix-ui/react-direction@1.1.3
+| | `-- react@18.3.1 deduped
+| +-- @radix-ui/react-popper@1.3.5
+| | +-- @floating-ui/react-dom@2.1.9
+| | | +-- react-dom@18.3.1 deduped
+| | | `-- react@18.3.1 deduped
+| | +-- @radix-ui/react-arrow@1.1.13
+| | | +-- react-dom@18.3.1 deduped
+| | | `-- react@18.3.1 deduped
+| | +-- @radix-ui/react-use-rect@1.1.3
+| | | `-- react@18.3.1 deduped
+| | +-- react-dom@18.3.1 deduped
+| | `-- react@18.3.1 deduped
+| +-- @radix-ui/react-use-callback-ref@1.1.3
+| | `-- react@18.3.1 deduped
+| +-- @radix-ui/react-use-previous@1.1.3
+| | `-- react@18.3.1 deduped
+| +-- @radix-ui/react-visually-hidden@1.2.9
+| | +-- react-dom@18.3.1 deduped
+| | `-- react@18.3.1 deduped
+| +-- react-dom@18.3.1 deduped
+| `-- react@18.3.1 deduped
++-- @radix-ui/react-slot@1.3.1
+| `-- react@18.3.1 deduped
++-- @radix-ui/react-switch@1.3.5
+| +-- @radix-ui/react-use-size@1.1.3
+| | `-- react@18.3.1 deduped
+| +-- react-dom@18.3.1 deduped
+| `-- react@18.3.1 deduped
++-- @radix-ui/react-tabs@1.1.19
+| +-- @radix-ui/react-roving-focus@1.1.17
+| | +-- @radix-ui/react-use-is-hydrated@0.1.2
+| | | `-- react@18.3.1 deduped
+| | +-- react-dom@18.3.1 deduped
+| | `-- react@18.3.1 deduped
+| +-- react-dom@18.3.1 deduped
+| `-- react@18.3.1 deduped
++-- @radix-ui/react-tooltip@1.2.14
+| +-- react-dom@18.3.1 deduped
+| `-- react@18.3.1 deduped
++-- framer-motion@11.18.2
+| +-- react-dom@18.3.1 deduped
+| `-- react@18.3.1 deduped
++-- lucide-react@0.445.0
+| `-- react@18.3.1 deduped
++-- react-apexcharts@2.1.1
+| `-- react@18.3.1 deduped
++-- react-dom@18.3.1
+| `-- react@18.3.1 deduped
++-- react-leaflet@4.2.1
+| +-- @react-leaflet/core@2.1.0
+| | +-- react-dom@18.3.1 deduped
+| | `-- react@18.3.1 deduped
+| +-- react-dom@18.3.1 deduped
+| `-- react@18.3.1 deduped
++-- react-router-dom@7.18.7
+| +-- react-dom@18.3.1 deduped
+| +-- react-router@7.18.7
+| | +-- react-dom@18.3.1 deduped
+| | `-- react@18.3.1 deduped
+| `-- react@18.3.1 deduped
++-- react@18.3.1
+`-- recharts@2.15.4
+  +-- react-dom@18.3.1 deduped
+  +-- react-smooth@4.0.4
+  | +-- react-dom@18.3.1 deduped
+  | +-- react-transition-group@4.4.5
+  | | +-- react-dom@18.3.1 deduped
+  | | `-- react@18.3.1 deduped
+  | `-- react@18.3.1 deduped
+  `-- react@18.3.1 deduped
+
+$ npm view recharts@2.15.4 peerDependencies --json
+[
+  {
+    "react": "^16.0.0 || ^17.0.0 || ^18.0.0 || ^19.0.0",
+    "react-dom": "^16.0.0 || ^17.0.0 || ^18.0.0 || ^19.0.0"
+  }
+]
+
+$ npm view recharts@latest peerDependencies --json
+[
+  {
+    "react": "^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0",
+    "react-is": "^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0",
+    "react-dom": "^16.0.0 || ^17.0.0 || ^18.0.0 || ^19.0.0",
+    "@types/react": "*"
+  }
+]
+
+5) $ npm ls recharts --all && npm ls recharts --all --json
+--------------------------------------------------------------------------------
+floodpred@1.0.0 C:\Users\Kingshuk Das\.gemini\antigravity\brain\***\scratch\wt-s3
+`-- recharts@2.15.4
+
+{
+  "version": "1.0.0",
+  "name": "floodpred",
+  "dependencies": {
+    "recharts": {
+      "version": "2.15.4",
+      "resolved": "https://registry.npmjs.org/recharts/-/recharts-2.15.4.tgz",
+      "overridden": false
+    }
+  }
+}
+
+6) Downward Subtree from `npm ls --omit=dev --all --json` (.dependencies.recharts)
+--------------------------------------------------------------------------------
+{
+  "version": "2.15.4",
+  "resolved": "https://registry.npmjs.org/recharts/-/recharts-2.15.4.tgz",
+  "overridden": false,
+  "dependencies": {
+    "clsx": {
+      "version": "2.1.1"
+    },
+    "eventemitter3": {
+      "version": "4.0.7",
+      "resolved": "https://registry.npmjs.org/eventemitter3/-/eventemitter3-4.0.7.tgz",
+      "overridden": false
+    },
+    "lodash": {
+      "version": "4.18.1",
+      "resolved": "https://registry.npmjs.org/lodash/-/lodash-4.18.1.tgz",
+      "overridden": false
+    },
+    "react-dom": {
+      "version": "18.3.1"
+    },
+    "react-is": {
+      "version": "18.3.1",
+      "resolved": "https://registry.npmjs.org/react-is/-/react-is-18.3.1.tgz",
+      "overridden": false
+    },
+    "react-smooth": {
+      "version": "4.0.4",
+      "resolved": "https://registry.npmjs.org/react-smooth/-/react-smooth-4.0.4.tgz",
+      "overridden": false,
+      "dependencies": {
+        "fast-equals": {
+          "version": "5.4.1",
+          "resolved": "https://registry.npmjs.org/fast-equals/-/fast-equals-5.4.1.tgz",
+          "overridden": false
+        },
+        "prop-types": {
+          "version": "15.8.1"
+        },
+        "react-dom": {
+          "version": "18.3.1"
+        },
+        "react-transition-group": {
+          "version": "4.4.5",
+          "resolved": "https://registry.npmjs.org/react-transition-group/-/react-transition-group-4.4.5.tgz",
+          "overridden": false,
+          "dependencies": {
+            "@babel/runtime": {
+              "version": "7.29.7"
+            },
+            "dom-helpers": {
+              "version": "5.2.1",
+              "resolved": "https://registry.npmjs.org/dom-helpers/-/dom-helpers-5.2.1.tgz",
+              "overridden": false,
+              "dependencies": {
+                "@babel/runtime": {
+                  "version": "7.29.7"
+                },
+                "csstype": {
+                  "version": "3.2.3"
+                }
+              }
+            },
+            "loose-envify": {
+              "version": "1.4.0"
+            },
+            "prop-types": {
+              "version": "15.8.1"
+            },
+            "react-dom": {
+              "version": "18.3.1"
+            },
+            "react": {
+              "version": "18.3.1"
+            }
+          }
+        },
+        "react": {
+          "version": "18.3.1"
+        }
+      }
+    },
+    "react": {
+      "version": "18.3.1"
+    },
+    "recharts-scale": {
+      "version": "0.4.5",
+      "resolved": "https://registry.npmjs.org/recharts-scale/-/recharts-scale-0.4.5.tgz",
+      "overridden": false,
+      "dependencies": {
+        "decimal.js-light": {
+          "version": "2.5.1",
+          "resolved": "https://registry.npmjs.org/decimal.js-light/-/decimal.js-light-2.5.1.tgz",
+          "overridden": false
+        }
+      }
+    },
+    "tiny-invariant": {
+      "version": "1.3.3",
+      "resolved": "https://registry.npmjs.org/tiny-invariant/-/tiny-invariant-1.3.3.tgz",
+      "overridden": false
+    },
+    "victory-vendor": {
+      "version": "36.9.2",
+      "resolved": "https://registry.npmjs.org/victory-vendor/-/victory-vendor-36.9.2.tgz",
+      "overridden": false,
+      "dependencies": {
+        "@types/d3-array": {
+          "version": "3.2.2",
+          "resolved": "https://registry.npmjs.org/@types/d3-array/-/d3-array-3.2.2.tgz",
+          "overridden": false
+        },
+        "@types/d3-ease": {
+          "version": "3.0.2",
+          "resolved": "https://registry.npmjs.org/@types/d3-ease/-/d3-ease-3.0.2.tgz",
+          "overridden": false
+        },
+        "@types/d3-interpolate": {
+          "version": "3.0.4",
+          "resolved": "https://registry.npmjs.org/@types/d3-interpolate/-/d3-interpolate-3.0.4.tgz",
+          "overridden": false,
+          "dependencies": {
+            "@types/d3-color": {
+              "version": "3.1.3",
+              "resolved": "https://registry.npmjs.org/@types/d3-color/-/d3-color-3.1.3.tgz",
+              "overridden": false
+            }
+          }
+        },
+        "@types/d3-scale": {
+          "version": "4.0.9",
+          "resolved": "https://registry.npmjs.org/@types/d3-scale/-/d3-scale-4.0.9.tgz",
+          "overridden": false,
+          "dependencies": {
+            "@types/d3-time": {
+              "version": "3.0.4"
+            }
+          }
+        },
+        "@types/d3-shape": {
+          "version": "3.1.8",
+          "resolved": "https://registry.npmjs.org/@types/d3-shape/-/d3-shape-3.1.8.tgz",
+          "overridden": false,
+          "dependencies": {
+            "@types/d3-path": {
+              "version": "3.1.1",
+              "resolved": "https://registry.npmjs.org/@types/d3-path/-/d3-path-3.1.1.tgz",
+              "overridden": false
+            }
+          }
+        },
+        "@types/d3-time": {
+          "version": "3.0.4",
+          "resolved": "https://registry.npmjs.org/@types/d3-time/-/d3-time-3.0.4.tgz",
+          "overridden": false
+        },
+        "@types/d3-timer": {
+          "version": "3.0.2",
+          "resolved": "https://registry.npmjs.org/@types/d3-timer/-/d3-timer-3.0.2.tgz",
+          "overridden": false
+        },
+        "d3-array": {
+          "version": "3.2.4",
+          "resolved": "https://registry.npmjs.org/d3-array/-/d3-array-3.2.4.tgz",
+          "overridden": false,
+          "dependencies": {
+            "internmap": {
+              "version": "2.0.3",
+              "resolved": "https://registry.npmjs.org/internmap/-/internmap-2.0.3.tgz",
+              "overridden": false
+            }
+          }
+        },
+        "d3-ease": {
+          "version": "3.0.1",
+          "resolved": "https://registry.npmjs.org/d3-ease/-/d3-ease-3.0.1.tgz",
+          "overridden": false
+        },
+        "d3-interpolate": {
+          "version": "3.0.1",
+          "resolved": "https://registry.npmjs.org/d3-interpolate/-/d3-interpolate-3.0.1.tgz",
+          "overridden": false,
+          "dependencies": {
+            "d3-color": {
+              "version": "3.1.0",
+              "resolved": "https://registry.npmjs.org/d3-color/-/d3-color-3.1.0.tgz",
+              "overridden": false
+            }
+          }
+        },
+        "d3-scale": {
+          "version": "4.0.2",
+          "resolved": "https://registry.npmjs.org/d3-scale/-/d3-scale-4.0.2.tgz",
+          "overridden": false,
+          "dependencies": {
+            "d3-array": {
+              "version": "3.2.4"
+            },
+            "d3-format": {
+              "version": "3.1.2",
+              "resolved": "https://registry.npmjs.org/d3-format/-/d3-format-3.1.2.tgz",
+              "overridden": false
+            },
+            "d3-interpolate": {
+              "version": "3.0.1"
+            },
+            "d3-time-format": {
+              "version": "4.1.0",
+              "resolved": "https://registry.npmjs.org/d3-time-format/-/d3-time-format-4.1.0.tgz",
+              "overridden": false,
+              "dependencies": {
+                "d3-time": {
+                  "version": "3.1.0"
+                }
+              }
+            },
+            "d3-time": {
+              "version": "3.1.0"
+            }
+          }
+        },
+        "d3-shape": {
+          "version": "3.2.0",
+          "resolved": "https://registry.npmjs.org/d3-shape/-/d3-shape-3.2.0.tgz",
+          "overridden": false,
+          "dependencies": {
+            "d3-path": {
+              "version": "3.1.0",
+              "resolved": "https://registry.npmjs.org/d3-path/-/d3-path-3.1.0.tgz",
+              "overridden": false
+            }
+          }
+        },
+        "d3-time": {
+          "version": "3.1.0",
+          "resolved": "https://registry.npmjs.org/d3-time/-/d3-time-3.1.0.tgz",
+          "overridden": false,
+          "dependencies": {
+            "d3-array": {
+              "version": "3.2.4"
+            }
+          }
+        },
+        "d3-timer": {
+          "version": "3.0.1",
+          "resolved": "https://registry.npmjs.org/d3-timer/-/d3-timer-3.0.1.tgz",
+          "overridden": false
+        }
+      }
+    }
+  }
+}
+
+7) $ npm audit --omit=dev --json
+--------------------------------------------------------------------------------
+{
+  "auditReportVersion": 2,
+  "vulnerabilities": {},
+  "metadata": {
+    "vulnerabilities": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    },
+    "dependencies": {
+      "prod": 471,
+      "dev": 266,
+      "optional": 68,
+      "peer": 0,
+      "peerOptional": 0,
+      "total": 752
+    }
+  }
+}
+
+8) Complete Transitive Dependency Extraction under recharts@2.15.4
+   (Total lockfile instances incl. root: 41; transitive instances: 40; unique transitive package names: 39; npm ls unique pkg@ver pairs: 40; advisories: 0)
+--------------------------------------------------------------------------------
+lock_path | package | version | depth | npm_audit_prod_advisories | deprecated | dependency_chain
+--- | --- | --- | --- | --- | --- | ---
+node_modules/recharts | recharts | 2.15.4 | 0 | 0 | "1.x and 2.x branches are no longer active. Bump to Recharts v3 to receive latest features and bugfixes. See https://github.com/recharts/recharts/wiki/3.0-migration-guide" | recharts
+node_modules/clsx | clsx | 2.1.1 | 1 | 0 | none | recharts -> clsx
+node_modules/eventemitter3 | eventemitter3 | 4.0.7 | 1 | 0 | none | recharts -> eventemitter3
+node_modules/lodash | lodash | 4.18.1 | 1 | 0 | none | recharts -> lodash
+node_modules/react-is | react-is | 18.3.1 | 1 | 0 | none | recharts -> react-is
+node_modules/react-smooth | react-smooth | 4.0.4 | 1 | 0 | none | recharts -> react-smooth
+node_modules/recharts-scale | recharts-scale | 0.4.5 | 1 | 0 | none | recharts -> recharts-scale
+node_modules/tiny-invariant | tiny-invariant | 1.3.3 | 1 | 0 | none | recharts -> tiny-invariant
+node_modules/victory-vendor | victory-vendor | 36.9.2 | 1 | 0 | none | recharts -> victory-vendor
+node_modules/@types/d3-array | @types/d3-array | 3.2.2 | 2 | 0 | none | recharts -> victory-vendor -> @types/d3-array
+node_modules/@types/d3-ease | @types/d3-ease | 3.0.2 | 2 | 0 | none | recharts -> victory-vendor -> @types/d3-ease
+node_modules/@types/d3-interpolate | @types/d3-interpolate | 3.0.4 | 2 | 0 | none | recharts -> victory-vendor -> @types/d3-interpolate
+node_modules/@types/d3-scale | @types/d3-scale | 4.0.9 | 2 | 0 | none | recharts -> victory-vendor -> @types/d3-scale
+node_modules/@types/d3-shape | @types/d3-shape | 3.1.8 | 2 | 0 | none | recharts -> victory-vendor -> @types/d3-shape
+node_modules/@types/d3-time | @types/d3-time | 3.0.4 | 2 | 0 | none | recharts -> victory-vendor -> @types/d3-time
+node_modules/@types/d3-timer | @types/d3-timer | 3.0.2 | 2 | 0 | none | recharts -> victory-vendor -> @types/d3-timer
+node_modules/d3-array | d3-array | 3.2.4 | 2 | 0 | none | recharts -> victory-vendor -> d3-array
+node_modules/d3-ease | d3-ease | 3.0.1 | 2 | 0 | none | recharts -> victory-vendor -> d3-ease
+node_modules/d3-interpolate | d3-interpolate | 3.0.1 | 2 | 0 | none | recharts -> victory-vendor -> d3-interpolate
+node_modules/d3-scale | d3-scale | 4.0.2 | 2 | 0 | none | recharts -> victory-vendor -> d3-scale
+node_modules/d3-shape | d3-shape | 3.2.0 | 2 | 0 | none | recharts -> victory-vendor -> d3-shape
+node_modules/d3-time | d3-time | 3.1.0 | 2 | 0 | none | recharts -> victory-vendor -> d3-time
+node_modules/d3-timer | d3-timer | 3.0.1 | 2 | 0 | none | recharts -> victory-vendor -> d3-timer
+node_modules/decimal.js-light | decimal.js-light | 2.5.1 | 2 | 0 | none | recharts -> recharts-scale -> decimal.js-light
+node_modules/fast-equals | fast-equals | 5.4.1 | 2 | 0 | none | recharts -> react-smooth -> fast-equals
+node_modules/prop-types | prop-types | 15.8.1 | 2 | 0 | none | recharts -> react-smooth -> prop-types
+node_modules/react-transition-group | react-transition-group | 4.4.5 | 2 | 0 | none | recharts -> react-smooth -> react-transition-group
+node_modules/@babel/runtime | @babel/runtime | 7.29.7 | 3 | 0 | none | recharts -> react-smooth -> react-transition-group -> @babel/runtime
+node_modules/@types/d3-color | @types/d3-color | 3.1.3 | 3 | 0 | none | recharts -> victory-vendor -> @types/d3-interpolate -> @types/d3-color
+node_modules/@types/d3-path | @types/d3-path | 3.1.1 | 3 | 0 | none | recharts -> victory-vendor -> @types/d3-shape -> @types/d3-path
+node_modules/d3-color | d3-color | 3.1.0 | 3 | 0 | none | recharts -> victory-vendor -> d3-interpolate -> d3-color
+node_modules/d3-format | d3-format | 3.1.2 | 3 | 0 | none | recharts -> victory-vendor -> d3-scale -> d3-format
+node_modules/d3-path | d3-path | 3.1.0 | 3 | 0 | none | recharts -> victory-vendor -> d3-shape -> d3-path
+node_modules/d3-time-format | d3-time-format | 4.1.0 | 3 | 0 | none | recharts -> victory-vendor -> d3-scale -> d3-time-format
+node_modules/dom-helpers | dom-helpers | 5.2.1 | 3 | 0 | none | recharts -> react-smooth -> react-transition-group -> dom-helpers
+node_modules/internmap | internmap | 2.0.3 | 3 | 0 | none | recharts -> victory-vendor -> d3-array -> internmap
+node_modules/loose-envify | loose-envify | 1.4.0 | 3 | 0 | none | recharts -> react-smooth -> prop-types -> loose-envify
+node_modules/object-assign | object-assign | 4.1.1 | 3 | 0 | none | recharts -> react-smooth -> prop-types -> object-assign
+node_modules/prop-types/node_modules/react-is | react-is | 16.13.1 | 3 | 0 | none | recharts -> react-smooth -> prop-types -> react-is
+node_modules/csstype | csstype | 3.2.3 | 4 | 0 | none | recharts -> react-smooth -> react-transition-group -> dom-helpers -> csstype
+node_modules/js-tokens | js-tokens | 4.0.0 | 4 | 0 | none | recharts -> react-smooth -> prop-types -> loose-envify -> js-tokens
+
+9) GitHub Releases Verification (https://api.github.com/repos/recharts/recharts/releases?per_page=15)
+   Checked on: 2026-12-03
+--------------------------------------------------------------------------------
+-- Milestone Releases (v2.15.4 final 2.x patch vs v3.0.0 GA) --
+{
+  "v2_15_4": {
+    "tag_name": "v2.15.4",
+    "name": "v2.15.4",
+    "published_at": "2025-06-20T21:40:13Z",
+    "html_url": "https://github.com/recharts/recharts/releases/tag/v2.15.4"
+  },
+  "v3_0_0": {
+    "tag_name": "v3.0.0",
+    "name": "v3.0.0",
+    "published_at": "2025-06-23T05:48:05Z",
+    "html_url": "https://github.com/recharts/recharts/releases/tag/v3.0.0"
+  }
+}
+
+-- Latest 15 Releases (?per_page=15) --
+[
+  {
+    "tag_name": "v3.11.3",
+    "name": "v3.11.3",
+    "published_at": "2026-11-29T12:43:57Z",
+    "prerelease": false,
+    "draft": false,
+    "html_url": "https://github.com/recharts/recharts/releases/tag/v3.11.3"
+  },
+  {
+    "tag_name": "v3.11.2",
+    "name": "v3.11.2",
+    "published_at": "2026-11-27T10:54:01Z",
+    "prerelease": false,
+    "draft": false,
+    "html_url": "https://github.com/recharts/recharts/releases/tag/v3.11.2"
+  },
+  {
+    "tag_name": "v3.11.1",
+    "name": "v3.11.1",
+    "published_at": "2026-11-23T20:17:22Z",
+    "prerelease": false,
+    "draft": false,
+    "html_url": "https://github.com/recharts/recharts/releases/tag/v3.11.1"
+  },
+  {
+    "tag_name": "v3.11.0",
+    "name": "v3.11.0",
+    "published_at": "2026-11-17T16:40:18Z",
+    "prerelease": false,
+    "draft": false,
+    "html_url": "https://github.com/recharts/recharts/releases/tag/v3.11.0"
+  },
+  {
+    "tag_name": "v3.11.0-canary.10",
+    "name": "v3.11.0-canary.10",
+    "published_at": "2026-11-16T14:15:53Z",
+    "prerelease": true,
+    "draft": false,
+    "html_url": "https://github.com/recharts/recharts/releases/tag/v3.11.0-canary.10"
+  },
+  {
+    "tag_name": "v3.11.0-canary.9",
+    "name": "v3.11.0-canary.9",
+    "published_at": "2026-11-03T00:59:17Z",
+    "prerelease": true,
+    "draft": false,
+    "html_url": "https://github.com/recharts/recharts/releases/tag/v3.11.0-canary.9"
+  },
+  {
+    "tag_name": "v3.11.0-canary.8",
+    "name": "v3.11.0-canary.8",
+    "published_at": "2026-10-29T15:02:20Z",
+    "prerelease": true,
+    "draft": false,
+    "html_url": "https://github.com/recharts/recharts/releases/tag/v3.11.0-canary.8"
+  },
+  {
+    "tag_name": "v3.11.0-canary.7",
+    "name": "v3.11.0-canary.7",
+    "published_at": "2026-10-24T13:19:52Z",
+    "prerelease": true,
+    "draft": false,
+    "html_url": "https://github.com/recharts/recharts/releases/tag/v3.11.0-canary.7"
+  },
+  {
+    "tag_name": "v3.11.0-canary.6",
+    "name": "v3.11.0-canary.6",
+    "published_at": "2026-10-13T00:58:46Z",
+    "prerelease": true,
+    "draft": false,
+    "html_url": "https://github.com/recharts/recharts/releases/tag/v3.11.0-canary.6"
+  },
+  {
+    "tag_name": "v3.11.0-canary.5",
+    "name": "v3.11.0-canary.5",
+    "published_at": "2026-10-03T12:03:30Z",
+    "prerelease": true,
+    "draft": false,
+    "html_url": "https://github.com/recharts/recharts/releases/tag/v3.11.0-canary.5"
+  },
+  {
+    "tag_name": "v3.11.0-canary.4",
+    "name": "v3.11.0-canary.4",
+    "published_at": "2026-09-21T20:15:17Z",
+    "prerelease": true,
+    "draft": false,
+    "html_url": "https://github.com/recharts/recharts/releases/tag/v3.11.0-canary.4"
+  },
+  {
+    "tag_name": "v3.11.0-canary.3",
+    "name": "v3.11.0-canary.3",
+    "published_at": "2026-09-09T10:58:31Z",
+    "prerelease": true,
+    "draft": false,
+    "html_url": "https://github.com/recharts/recharts/releases/tag/v3.11.0-canary.3"
+  },
+  {
+    "tag_name": "v3.11.0-canary.2",
+    "name": "v3.11.0-canary.2",
+    "published_at": "2026-09-08T11:25:06Z",
+    "prerelease": true,
+    "draft": false,
+    "html_url": "https://github.com/recharts/recharts/releases/tag/v3.11.0-canary.2"
+  },
+  {
+    "tag_name": "v3.11.0-canary.1",
+    "name": "v3.11.0-canary.1",
+    "published_at": "2026-09-08T09:20:54Z",
+    "prerelease": true,
+    "draft": false,
+    "html_url": "https://github.com/recharts/recharts/releases/tag/v3.11.0-canary.1"
+  },
+  {
+    "tag_name": "v3.11.0-canary.0",
+    "name": "v3.11.0-canary.0",
+    "published_at": "2026-08-23T19:52:49Z",
+    "prerelease": true,
+    "draft": false,
+    "html_url": "https://github.com/recharts/recharts/releases/tag/v3.11.0-canary.0"
+  }
+]

@@ -1,0 +1,780 @@
+{
+  "checkedDate": "2026-12-03",
+  "checkedTimestampUtc": "2026-12-03T17:32:28.632Z",
+  "rootPackage": {
+    "name": "recharts",
+    "installedVersion": "2.15.4",
+    "deprecatedMessage": "1.x and 2.x branches are no longer active. Bump to Recharts v3 to receive latest features and bugfixes. See https://github.com/recharts/recharts/wiki/3.0-migration-guide",
+    "peerDependencies": {
+      "react": "^16.0.0 || ^17.0.0 || ^18.0.0 || ^19.0.0",
+      "react-dom": "^16.0.0 || ^17.0.0 || ^18.0.0 || ^19.0.0"
+    },
+    "v3LatestPeerDependencies": {
+      "react": "^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0",
+      "react-is": "^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0",
+      "react-dom": "^16.0.0 || ^17.0.0 || ^18.0.0 || ^19.0.0",
+      "@types/react": "*"
+    },
+    "distTags": {
+      "alpha": "3.0.0-alpha.9",
+      "beta": "3.0.0-beta.2",
+      "canary": "3.11.0-canary.10",
+      "latest": "3.11.3"
+    },
+    "v2_12_7_publishedAt": "2024-05-08T05:41:59.515Z",
+    "v2_15_0_publishedAt": "2024-12-12T20:07:11.572Z",
+    "v2_15_4_publishedAt": "2025-06-20T21:43:56.808Z",
+    "v3_0_0_publishedAt": "2025-06-23T05:51:39.649Z",
+    "latestVersion": "3.11.3",
+    "latestPublishedAt": "2026-11-29T12:53:10.340Z"
+  },
+  "counts": {
+    "totalPackagesIncludingRoot": 41,
+    "totalTransitiveInstances": 40,
+    "uniqueTransitivePackageNames": 39,
+    "npmLsUniquePackageVersionPairs": 40,
+    "npmAuditProdTotalAdvisories": 0,
+    "npmAuditFullTotalAdvisories": 0,
+    "rechartsSubtreeProdAdvisories": 0,
+    "rechartsSubtreeFullAdvisories": 0
+  },
+  "githubReleasesChecked": {
+    "endpoint": "https://api.github.com/repos/recharts/recharts/releases?per_page=15",
+    "checkedDate": "2026-12-03",
+    "v2_15_4_release": {
+      "tag_name": "v2.15.4",
+      "name": "v2.15.4",
+      "published_at": "2025-06-20T21:40:13Z",
+      "html_url": "https://github.com/recharts/recharts/releases/tag/v2.15.4"
+    },
+    "v3_0_0_release": {
+      "tag_name": "v3.0.0",
+      "name": "v3.0.0",
+      "published_at": "2025-06-23T05:48:05Z",
+      "html_url": "https://github.com/recharts/recharts/releases/tag/v3.0.0"
+    },
+    "recentReleases": [
+      {
+        "tag_name": "v3.11.3",
+        "name": "v3.11.3",
+        "published_at": "2026-11-29T12:43:57Z",
+        "prerelease": false,
+        "draft": false,
+        "html_url": "https://github.com/recharts/recharts/releases/tag/v3.11.3"
+      },
+      {
+        "tag_name": "v3.11.2",
+        "name": "v3.11.2",
+        "published_at": "2026-11-27T10:54:01Z",
+        "prerelease": false,
+        "draft": false,
+        "html_url": "https://github.com/recharts/recharts/releases/tag/v3.11.2"
+      },
+      {
+        "tag_name": "v3.11.1",
+        "name": "v3.11.1",
+        "published_at": "2026-11-23T20:17:22Z",
+        "prerelease": false,
+        "draft": false,
+        "html_url": "https://github.com/recharts/recharts/releases/tag/v3.11.1"
+      },
+      {
+        "tag_name": "v3.11.0",
+        "name": "v3.11.0",
+        "published_at": "2026-11-17T16:40:18Z",
+        "prerelease": false,
+        "draft": false,
+        "html_url": "https://github.com/recharts/recharts/releases/tag/v3.11.0"
+      },
+      {
+        "tag_name": "v3.11.0-canary.10",
+        "name": "v3.11.0-canary.10",
+        "published_at": "2026-11-16T14:15:53Z",
+        "prerelease": true,
+        "draft": false,
+        "html_url": "https://github.com/recharts/recharts/releases/tag/v3.11.0-canary.10"
+      },
+      {
+        "tag_name": "v3.11.0-canary.9",
+        "name": "v3.11.0-canary.9",
+        "published_at": "2026-11-03T00:59:17Z",
+        "prerelease": true,
+        "draft": false,
+        "html_url": "https://github.com/recharts/recharts/releases/tag/v3.11.0-canary.9"
+      },
+      {
+        "tag_name": "v3.11.0-canary.8",
+        "name": "v3.11.0-canary.8",
+        "published_at": "2026-10-29T15:02:20Z",
+        "prerelease": true,
+        "draft": false,
+        "html_url": "https://github.com/recharts/recharts/releases/tag/v3.11.0-canary.8"
+      },
+      {
+        "tag_name": "v3.11.0-canary.7",
+        "name": "v3.11.0-canary.7",
+        "published_at": "2026-10-24T13:19:52Z",
+        "prerelease": true,
+        "draft": false,
+        "html_url": "https://github.com/recharts/recharts/releases/tag/v3.11.0-canary.7"
+      },
+      {
+        "tag_name": "v3.11.0-canary.6",
+        "name": "v3.11.0-canary.6",
+        "published_at": "2026-10-13T00:58:46Z",
+        "prerelease": true,
+        "draft": false,
+        "html_url": "https://github.com/recharts/recharts/releases/tag/v3.11.0-canary.6"
+      },
+      {
+        "tag_name": "v3.11.0-canary.5",
+        "name": "v3.11.0-canary.5",
+        "published_at": "2026-10-03T12:03:30Z",
+        "prerelease": true,
+        "draft": false,
+        "html_url": "https://github.com/recharts/recharts/releases/tag/v3.11.0-canary.5"
+      },
+      {
+        "tag_name": "v3.11.0-canary.4",
+        "name": "v3.11.0-canary.4",
+        "published_at": "2026-09-21T20:15:17Z",
+        "prerelease": true,
+        "draft": false,
+        "html_url": "https://github.com/recharts/recharts/releases/tag/v3.11.0-canary.4"
+      },
+      {
+        "tag_name": "v3.11.0-canary.3",
+        "name": "v3.11.0-canary.3",
+        "published_at": "2026-09-09T10:58:31Z",
+        "prerelease": true,
+        "draft": false,
+        "html_url": "https://github.com/recharts/recharts/releases/tag/v3.11.0-canary.3"
+      },
+      {
+        "tag_name": "v3.11.0-canary.2",
+        "name": "v3.11.0-canary.2",
+        "published_at": "2026-09-08T11:25:06Z",
+        "prerelease": true,
+        "draft": false,
+        "html_url": "https://github.com/recharts/recharts/releases/tag/v3.11.0-canary.2"
+      },
+      {
+        "tag_name": "v3.11.0-canary.1",
+        "name": "v3.11.0-canary.1",
+        "published_at": "2026-09-08T09:20:54Z",
+        "prerelease": true,
+        "draft": false,
+        "html_url": "https://github.com/recharts/recharts/releases/tag/v3.11.0-canary.1"
+      },
+      {
+        "tag_name": "v3.11.0-canary.0",
+        "name": "v3.11.0-canary.0",
+        "published_at": "2026-08-23T19:52:49Z",
+        "prerelease": true,
+        "draft": false,
+        "html_url": "https://github.com/recharts/recharts/releases/tag/v3.11.0-canary.0"
+      }
+    ]
+  },
+  "packages": [
+    {
+      "name": "recharts",
+      "version": "2.15.4",
+      "lockPath": "node_modules/recharts",
+      "depth": 0,
+      "dependencyChain": "recharts",
+      "directDependencies": [
+        "clsx",
+        "eventemitter3",
+        "lodash",
+        "react-is",
+        "react-smooth",
+        "recharts-scale",
+        "tiny-invariant",
+        "victory-vendor"
+      ],
+      "license": "MIT",
+      "deprecated": "1.x and 2.x branches are no longer active. Bump to Recharts v3 to receive latest features and bugfixes. See https://github.com/recharts/recharts/wiki/3.0-migration-guide",
+      "resolved": "https://registry.npmjs.org/recharts/-/recharts-2.15.4.tgz",
+      "npmAuditProdAdvisories": 0,
+      "npmAuditFullAdvisories": 0
+    },
+    {
+      "name": "clsx",
+      "version": "2.1.1",
+      "lockPath": "node_modules/clsx",
+      "depth": 1,
+      "dependencyChain": "recharts -> clsx",
+      "directDependencies": [],
+      "license": "MIT",
+      "deprecated": null,
+      "resolved": "https://registry.npmjs.org/clsx/-/clsx-2.1.1.tgz",
+      "npmAuditProdAdvisories": 0,
+      "npmAuditFullAdvisories": 0
+    },
+    {
+      "name": "eventemitter3",
+      "version": "4.0.7",
+      "lockPath": "node_modules/eventemitter3",
+      "depth": 1,
+      "dependencyChain": "recharts -> eventemitter3",
+      "directDependencies": [],
+      "license": "MIT",
+      "deprecated": null,
+      "resolved": "https://registry.npmjs.org/eventemitter3/-/eventemitter3-4.0.7.tgz",
+      "npmAuditProdAdvisories": 0,
+      "npmAuditFullAdvisories": 0
+    },
+    {
+      "name": "lodash",
+      "version": "4.18.1",
+      "lockPath": "node_modules/lodash",
+      "depth": 1,
+      "dependencyChain": "recharts -> lodash",
+      "directDependencies": [],
+      "license": "MIT",
+      "deprecated": null,
+      "resolved": "https://registry.npmjs.org/lodash/-/lodash-4.18.1.tgz",
+      "npmAuditProdAdvisories": 0,
+      "npmAuditFullAdvisories": 0
+    },
+    {
+      "name": "react-is",
+      "version": "18.3.1",
+      "lockPath": "node_modules/react-is",
+      "depth": 1,
+      "dependencyChain": "recharts -> react-is",
+      "directDependencies": [],
+      "license": "MIT",
+      "deprecated": null,
+      "resolved": "https://registry.npmjs.org/react-is/-/react-is-18.3.1.tgz",
+      "npmAuditProdAdvisories": 0,
+      "npmAuditFullAdvisories": 0
+    },
+    {
+      "name": "react-smooth",
+      "version": "4.0.4",
+      "lockPath": "node_modules/react-smooth",
+      "depth": 1,
+      "dependencyChain": "recharts -> react-smooth",
+      "directDependencies": [
+        "fast-equals",
+        "prop-types",
+        "react-transition-group"
+      ],
+      "license": "MIT",
+      "deprecated": null,
+      "resolved": "https://registry.npmjs.org/react-smooth/-/react-smooth-4.0.4.tgz",
+      "npmAuditProdAdvisories": 0,
+      "npmAuditFullAdvisories": 0
+    },
+    {
+      "name": "recharts-scale",
+      "version": "0.4.5",
+      "lockPath": "node_modules/recharts-scale",
+      "depth": 1,
+      "dependencyChain": "recharts -> recharts-scale",
+      "directDependencies": [
+        "decimal.js-light"
+      ],
+      "license": "MIT",
+      "deprecated": null,
+      "resolved": "https://registry.npmjs.org/recharts-scale/-/recharts-scale-0.4.5.tgz",
+      "npmAuditProdAdvisories": 0,
+      "npmAuditFullAdvisories": 0
+    },
+    {
+      "name": "tiny-invariant",
+      "version": "1.3.3",
+      "lockPath": "node_modules/tiny-invariant",
+      "depth": 1,
+      "dependencyChain": "recharts -> tiny-invariant",
+      "directDependencies": [],
+      "license": "MIT",
+      "deprecated": null,
+      "resolved": "https://registry.npmjs.org/tiny-invariant/-/tiny-invariant-1.3.3.tgz",
+      "npmAuditProdAdvisories": 0,
+      "npmAuditFullAdvisories": 0
+    },
+    {
+      "name": "victory-vendor",
+      "version": "36.9.2",
+      "lockPath": "node_modules/victory-vendor",
+      "depth": 1,
+      "dependencyChain": "recharts -> victory-vendor",
+      "directDependencies": [
+        "@types/d3-array",
+        "@types/d3-ease",
+        "@types/d3-interpolate",
+        "@types/d3-scale",
+        "@types/d3-shape",
+        "@types/d3-time",
+        "@types/d3-timer",
+        "d3-array",
+        "d3-ease",
+        "d3-interpolate",
+        "d3-scale",
+        "d3-shape",
+        "d3-time",
+        "d3-timer"
+      ],
+      "license": "MIT AND ISC",
+      "deprecated": null,
+      "resolved": "https://registry.npmjs.org/victory-vendor/-/victory-vendor-36.9.2.tgz",
+      "npmAuditProdAdvisories": 0,
+      "npmAuditFullAdvisories": 0
+    },
+    {
+      "name": "@types/d3-array",
+      "version": "3.2.2",
+      "lockPath": "node_modules/@types/d3-array",
+      "depth": 2,
+      "dependencyChain": "recharts -> victory-vendor -> @types/d3-array",
+      "directDependencies": [],
+      "license": "MIT",
+      "deprecated": null,
+      "resolved": "https://registry.npmjs.org/@types/d3-array/-/d3-array-3.2.2.tgz",
+      "npmAuditProdAdvisories": 0,
+      "npmAuditFullAdvisories": 0
+    },
+    {
+      "name": "@types/d3-ease",
+      "version": "3.0.2",
+      "lockPath": "node_modules/@types/d3-ease",
+      "depth": 2,
+      "dependencyChain": "recharts -> victory-vendor -> @types/d3-ease",
+      "directDependencies": [],
+      "license": "MIT",
+      "deprecated": null,
+      "resolved": "https://registry.npmjs.org/@types/d3-ease/-/d3-ease-3.0.2.tgz",
+      "npmAuditProdAdvisories": 0,
+      "npmAuditFullAdvisories": 0
+    },
+    {
+      "name": "@types/d3-interpolate",
+      "version": "3.0.4",
+      "lockPath": "node_modules/@types/d3-interpolate",
+      "depth": 2,
+      "dependencyChain": "recharts -> victory-vendor -> @types/d3-interpolate",
+      "directDependencies": [
+        "@types/d3-color"
+      ],
+      "license": "MIT",
+      "deprecated": null,
+      "resolved": "https://registry.npmjs.org/@types/d3-interpolate/-/d3-interpolate-3.0.4.tgz",
+      "npmAuditProdAdvisories": 0,
+      "npmAuditFullAdvisories": 0
+    },
+    {
+      "name": "@types/d3-scale",
+      "version": "4.0.9",
+      "lockPath": "node_modules/@types/d3-scale",
+      "depth": 2,
+      "dependencyChain": "recharts -> victory-vendor -> @types/d3-scale",
+      "directDependencies": [
+        "@types/d3-time"
+      ],
+      "license": "MIT",
+      "deprecated": null,
+      "resolved": "https://registry.npmjs.org/@types/d3-scale/-/d3-scale-4.0.9.tgz",
+      "npmAuditProdAdvisories": 0,
+      "npmAuditFullAdvisories": 0
+    },
+    {
+      "name": "@types/d3-shape",
+      "version": "3.1.8",
+      "lockPath": "node_modules/@types/d3-shape",
+      "depth": 2,
+      "dependencyChain": "recharts -> victory-vendor -> @types/d3-shape",
+      "directDependencies": [
+        "@types/d3-path"
+      ],
+      "license": "MIT",
+      "deprecated": null,
+      "resolved": "https://registry.npmjs.org/@types/d3-shape/-/d3-shape-3.1.8.tgz",
+      "npmAuditProdAdvisories": 0,
+      "npmAuditFullAdvisories": 0
+    },
+    {
+      "name": "@types/d3-time",
+      "version": "3.0.4",
+      "lockPath": "node_modules/@types/d3-time",
+      "depth": 2,
+      "dependencyChain": "recharts -> victory-vendor -> @types/d3-time",
+      "directDependencies": [],
+      "license": "MIT",
+      "deprecated": null,
+      "resolved": "https://registry.npmjs.org/@types/d3-time/-/d3-time-3.0.4.tgz",
+      "npmAuditProdAdvisories": 0,
+      "npmAuditFullAdvisories": 0
+    },
+    {
+      "name": "@types/d3-timer",
+      "version": "3.0.2",
+      "lockPath": "node_modules/@types/d3-timer",
+      "depth": 2,
+      "dependencyChain": "recharts -> victory-vendor -> @types/d3-timer",
+      "directDependencies": [],
+      "license": "MIT",
+      "deprecated": null,
+      "resolved": "https://registry.npmjs.org/@types/d3-timer/-/d3-timer-3.0.2.tgz",
+      "npmAuditProdAdvisories": 0,
+      "npmAuditFullAdvisories": 0
+    },
+    {
+      "name": "d3-array",
+      "version": "3.2.4",
+      "lockPath": "node_modules/d3-array",
+      "depth": 2,
+      "dependencyChain": "recharts -> victory-vendor -> d3-array",
+      "directDependencies": [
+        "internmap"
+      ],
+      "license": "ISC",
+      "deprecated": null,
+      "resolved": "https://registry.npmjs.org/d3-array/-/d3-array-3.2.4.tgz",
+      "npmAuditProdAdvisories": 0,
+      "npmAuditFullAdvisories": 0
+    },
+    {
+      "name": "d3-ease",
+      "version": "3.0.1",
+      "lockPath": "node_modules/d3-ease",
+      "depth": 2,
+      "dependencyChain": "recharts -> victory-vendor -> d3-ease",
+      "directDependencies": [],
+      "license": "BSD-3-Clause",
+      "deprecated": null,
+      "resolved": "https://registry.npmjs.org/d3-ease/-/d3-ease-3.0.1.tgz",
+      "npmAuditProdAdvisories": 0,
+      "npmAuditFullAdvisories": 0
+    },
+    {
+      "name": "d3-interpolate",
+      "version": "3.0.1",
+      "lockPath": "node_modules/d3-interpolate",
+      "depth": 2,
+      "dependencyChain": "recharts -> victory-vendor -> d3-interpolate",
+      "directDependencies": [
+        "d3-color"
+      ],
+      "license": "ISC",
+      "deprecated": null,
+      "resolved": "https://registry.npmjs.org/d3-interpolate/-/d3-interpolate-3.0.1.tgz",
+      "npmAuditProdAdvisories": 0,
+      "npmAuditFullAdvisories": 0
+    },
+    {
+      "name": "d3-scale",
+      "version": "4.0.2",
+      "lockPath": "node_modules/d3-scale",
+      "depth": 2,
+      "dependencyChain": "recharts -> victory-vendor -> d3-scale",
+      "directDependencies": [
+        "d3-array",
+        "d3-format",
+        "d3-interpolate",
+        "d3-time",
+        "d3-time-format"
+      ],
+      "license": "ISC",
+      "deprecated": null,
+      "resolved": "https://registry.npmjs.org/d3-scale/-/d3-scale-4.0.2.tgz",
+      "npmAuditProdAdvisories": 0,
+      "npmAuditFullAdvisories": 0
+    },
+    {
+      "name": "d3-shape",
+      "version": "3.2.0",
+      "lockPath": "node_modules/d3-shape",
+      "depth": 2,
+      "dependencyChain": "recharts -> victory-vendor -> d3-shape",
+      "directDependencies": [
+        "d3-path"
+      ],
+      "license": "ISC",
+      "deprecated": null,
+      "resolved": "https://registry.npmjs.org/d3-shape/-/d3-shape-3.2.0.tgz",
+      "npmAuditProdAdvisories": 0,
+      "npmAuditFullAdvisories": 0
+    },
+    {
+      "name": "d3-time",
+      "version": "3.1.0",
+      "lockPath": "node_modules/d3-time",
+      "depth": 2,
+      "dependencyChain": "recharts -> victory-vendor -> d3-time",
+      "directDependencies": [
+        "d3-array"
+      ],
+      "license": "ISC",
+      "deprecated": null,
+      "resolved": "https://registry.npmjs.org/d3-time/-/d3-time-3.1.0.tgz",
+      "npmAuditProdAdvisories": 0,
+      "npmAuditFullAdvisories": 0
+    },
+    {
+      "name": "d3-timer",
+      "version": "3.0.1",
+      "lockPath": "node_modules/d3-timer",
+      "depth": 2,
+      "dependencyChain": "recharts -> victory-vendor -> d3-timer",
+      "directDependencies": [],
+      "license": "ISC",
+      "deprecated": null,
+      "resolved": "https://registry.npmjs.org/d3-timer/-/d3-timer-3.0.1.tgz",
+      "npmAuditProdAdvisories": 0,
+      "npmAuditFullAdvisories": 0
+    },
+    {
+      "name": "decimal.js-light",
+      "version": "2.5.1",
+      "lockPath": "node_modules/decimal.js-light",
+      "depth": 2,
+      "dependencyChain": "recharts -> recharts-scale -> decimal.js-light",
+      "directDependencies": [],
+      "license": "MIT",
+      "deprecated": null,
+      "resolved": "https://registry.npmjs.org/decimal.js-light/-/decimal.js-light-2.5.1.tgz",
+      "npmAuditProdAdvisories": 0,
+      "npmAuditFullAdvisories": 0
+    },
+    {
+      "name": "fast-equals",
+      "version": "5.4.1",
+      "lockPath": "node_modules/fast-equals",
+      "depth": 2,
+      "dependencyChain": "recharts -> react-smooth -> fast-equals",
+      "directDependencies": [],
+      "license": "MIT",
+      "deprecated": null,
+      "resolved": "https://registry.npmjs.org/fast-equals/-/fast-equals-5.4.1.tgz",
+      "npmAuditProdAdvisories": 0,
+      "npmAuditFullAdvisories": 0
+    },
+    {
+      "name": "prop-types",
+      "version": "15.8.1",
+      "lockPath": "node_modules/prop-types",
+      "depth": 2,
+      "dependencyChain": "recharts -> react-smooth -> prop-types",
+      "directDependencies": [
+        "loose-envify",
+        "object-assign",
+        "react-is"
+      ],
+      "license": "MIT",
+      "deprecated": null,
+      "resolved": "https://registry.npmjs.org/prop-types/-/prop-types-15.8.1.tgz",
+      "npmAuditProdAdvisories": 0,
+      "npmAuditFullAdvisories": 0
+    },
+    {
+      "name": "react-transition-group",
+      "version": "4.4.5",
+      "lockPath": "node_modules/react-transition-group",
+      "depth": 2,
+      "dependencyChain": "recharts -> react-smooth -> react-transition-group",
+      "directDependencies": [
+        "@babel/runtime",
+        "dom-helpers",
+        "loose-envify",
+        "prop-types"
+      ],
+      "license": "BSD-3-Clause",
+      "deprecated": null,
+      "resolved": "https://registry.npmjs.org/react-transition-group/-/react-transition-group-4.4.5.tgz",
+      "npmAuditProdAdvisories": 0,
+      "npmAuditFullAdvisories": 0
+    },
+    {
+      "name": "@babel/runtime",
+      "version": "7.29.7",
+      "lockPath": "node_modules/@babel/runtime",
+      "depth": 3,
+      "dependencyChain": "recharts -> react-smooth -> react-transition-group -> @babel/runtime",
+      "directDependencies": [],
+      "license": "MIT",
+      "deprecated": null,
+      "resolved": "https://registry.npmjs.org/@babel/runtime/-/runtime-7.29.7.tgz",
+      "npmAuditProdAdvisories": 0,
+      "npmAuditFullAdvisories": 0
+    },
+    {
+      "name": "@types/d3-color",
+      "version": "3.1.3",
+      "lockPath": "node_modules/@types/d3-color",
+      "depth": 3,
+      "dependencyChain": "recharts -> victory-vendor -> @types/d3-interpolate -> @types/d3-color",
+      "directDependencies": [],
+      "license": "MIT",
+      "deprecated": null,
+      "resolved": "https://registry.npmjs.org/@types/d3-color/-/d3-color-3.1.3.tgz",
+      "npmAuditProdAdvisories": 0,
+      "npmAuditFullAdvisories": 0
+    },
+    {
+      "name": "@types/d3-path",
+      "version": "3.1.1",
+      "lockPath": "node_modules/@types/d3-path",
+      "depth": 3,
+      "dependencyChain": "recharts -> victory-vendor -> @types/d3-shape -> @types/d3-path",
+      "directDependencies": [],
+      "license": "MIT",
+      "deprecated": null,
+      "resolved": "https://registry.npmjs.org/@types/d3-path/-/d3-path-3.1.1.tgz",
+      "npmAuditProdAdvisories": 0,
+      "npmAuditFullAdvisories": 0
+    },
+    {
+      "name": "d3-color",
+      "version": "3.1.0",
+      "lockPath": "node_modules/d3-color",
+      "depth": 3,
+      "dependencyChain": "recharts -> victory-vendor -> d3-interpolate -> d3-color",
+      "directDependencies": [],
+      "license": "ISC",
+      "deprecated": null,
+      "resolved": "https://registry.npmjs.org/d3-color/-/d3-color-3.1.0.tgz",
+      "npmAuditProdAdvisories": 0,
+      "npmAuditFullAdvisories": 0
+    },
+    {
+      "name": "d3-format",
+      "version": "3.1.2",
+      "lockPath": "node_modules/d3-format",
+      "depth": 3,
+      "dependencyChain": "recharts -> victory-vendor -> d3-scale -> d3-format",
+      "directDependencies": [],
+      "license": "ISC",
+      "deprecated": null,
+      "resolved": "https://registry.npmjs.org/d3-format/-/d3-format-3.1.2.tgz",
+      "npmAuditProdAdvisories": 0,
+      "npmAuditFullAdvisories": 0
+    },
+    {
+      "name": "d3-path",
+      "version": "3.1.0",
+      "lockPath": "node_modules/d3-path",
+      "depth": 3,
+      "dependencyChain": "recharts -> victory-vendor -> d3-shape -> d3-path",
+      "directDependencies": [],
+      "license": "ISC",
+      "deprecated": null,
+      "resolved": "https://registry.npmjs.org/d3-path/-/d3-path-3.1.0.tgz",
+      "npmAuditProdAdvisories": 0,
+      "npmAuditFullAdvisories": 0
+    },
+    {
+      "name": "d3-time-format",
+      "version": "4.1.0",
+      "lockPath": "node_modules/d3-time-format",
+      "depth": 3,
+      "dependencyChain": "recharts -> victory-vendor -> d3-scale -> d3-time-format",
+      "directDependencies": [
+        "d3-time"
+      ],
+      "license": "ISC",
+      "deprecated": null,
+      "resolved": "https://registry.npmjs.org/d3-time-format/-/d3-time-format-4.1.0.tgz",
+      "npmAuditProdAdvisories": 0,
+      "npmAuditFullAdvisories": 0
+    },
+    {
+      "name": "dom-helpers",
+      "version": "5.2.1",
+      "lockPath": "node_modules/dom-helpers",
+      "depth": 3,
+      "dependencyChain": "recharts -> react-smooth -> react-transition-group -> dom-helpers",
+      "directDependencies": [
+        "@babel/runtime",
+        "csstype"
+      ],
+      "license": "MIT",
+      "deprecated": null,
+      "resolved": "https://registry.npmjs.org/dom-helpers/-/dom-helpers-5.2.1.tgz",
+      "npmAuditProdAdvisories": 0,
+      "npmAuditFullAdvisories": 0
+    },
+    {
+      "name": "internmap",
+      "version": "2.0.3",
+      "lockPath": "node_modules/internmap",
+      "depth": 3,
+      "dependencyChain": "recharts -> victory-vendor -> d3-array -> internmap",
+      "directDependencies": [],
+      "license": "ISC",
+      "deprecated": null,
+      "resolved": "https://registry.npmjs.org/internmap/-/internmap-2.0.3.tgz",
+      "npmAuditProdAdvisories": 0,
+      "npmAuditFullAdvisories": 0
+    },
+    {
+      "name": "loose-envify",
+      "version": "1.4.0",
+      "lockPath": "node_modules/loose-envify",
+      "depth": 3,
+      "dependencyChain": "recharts -> react-smooth -> prop-types -> loose-envify",
+      "directDependencies": [
+        "js-tokens"
+      ],
+      "license": "MIT",
+      "deprecated": null,
+      "resolved": "https://registry.npmjs.org/loose-envify/-/loose-envify-1.4.0.tgz",
+      "npmAuditProdAdvisories": 0,
+      "npmAuditFullAdvisories": 0
+    },
+    {
+      "name": "object-assign",
+      "version": "4.1.1",
+      "lockPath": "node_modules/object-assign",
+      "depth": 3,
+      "dependencyChain": "recharts -> react-smooth -> prop-types -> object-assign",
+      "directDependencies": [],
+      "license": "MIT",
+      "deprecated": null,
+      "resolved": "https://registry.npmjs.org/object-assign/-/object-assign-4.1.1.tgz",
+      "npmAuditProdAdvisories": 0,
+      "npmAuditFullAdvisories": 0
+    },
+    {
+      "name": "react-is",
+      "version": "16.13.1",
+      "lockPath": "node_modules/prop-types/node_modules/react-is",
+      "depth": 3,
+      "dependencyChain": "recharts -> react-smooth -> prop-types -> react-is",
+      "directDependencies": [],
+      "license": "MIT",
+      "deprecated": null,
+      "resolved": "https://registry.npmjs.org/react-is/-/react-is-16.13.1.tgz",
+      "npmAuditProdAdvisories": 0,
+      "npmAuditFullAdvisories": 0
+    },
+    {
+      "name": "csstype",
+      "version": "3.2.3",
+      "lockPath": "node_modules/csstype",
+      "depth": 4,
+      "dependencyChain": "recharts -> react-smooth -> react-transition-group -> dom-helpers -> csstype",
+      "directDependencies": [],
+      "license": "MIT",
+      "deprecated": null,
+      "resolved": "https://registry.npmjs.org/csstype/-/csstype-3.2.3.tgz",
+      "npmAuditProdAdvisories": 0,
+      "npmAuditFullAdvisories": 0
+    },
+    {
+      "name": "js-tokens",
+      "version": "4.0.0",
+      "lockPath": "node_modules/js-tokens",
+      "depth": 4,
+      "dependencyChain": "recharts -> react-smooth -> prop-types -> loose-envify -> js-tokens",
+      "directDependencies": [],
+      "license": "MIT",
+      "deprecated": null,
+      "resolved": "https://registry.npmjs.org/js-tokens/-/js-tokens-4.0.0.tgz",
+      "npmAuditProdAdvisories": 0,
+      "npmAuditFullAdvisories": 0
+    }
+  ]
+}
