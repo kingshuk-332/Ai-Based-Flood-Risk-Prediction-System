@@ -7,20 +7,62 @@ on:
     branches: [main]
 
 jobs:
-  frontend:
-    name: Frontend Lint & Build
+  backend-and-ml:
+    name: Backend & ML Tests (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python from .python-version
+        uses: actions/setup-python@v5
+        with:
+          python-version-file: ".python-version"
+          cache: "pip"
+          cache-dependency-path: |
+            backend/requirements.lock
+            ml/requirements.lock
+            requirements-dev.lock
+
+      - name: Install locked runtime and dev dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements.lock -r ml/requirements.lock -r requirements-dev.lock
+          pip check
+
+      - name: Run Backend & ML Pytest Suite (Deterministic & Randomized)
+        run: |
+          pytest backend/tests ml/tests -q -p no:randomly -W error::sklearn.exceptions.InconsistentVersionWarning
+          pytest backend/tests ml/tests -q -p randomly -W error::sklearn.exceptions.InconsistentVersionWarning
+
+  frontend-and-e2e:
+    name: Frontend Build, Audit & Browser E2E Smoke
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Node.js
+      - name: Set up Node.js from .nvmrc
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version-file: ".nvmrc"
           cache: "npm"
 
-      - name: Install dependencies
+      - name: Set up Python from .python-version
+        uses: actions/setup-python@v5
+        with:
+          python-version-file: ".python-version"
+          cache: "pip"
+          cache-dependency-path: |
+            backend/requirements.lock
+            ml/requirements.lock
+            requirements-dev.lock
+
+      - name: Install frontend dependencies
         run: npm ci
 
       - name: Run ESLint (zero warnings)
@@ -29,29 +71,20 @@ jobs:
       - name: Build production bundle
         run: npx vite build
 
-  backend-and-ml:
-    name: Backend & ML Tests
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - name: Enforce npm audit production gate & ExcelJS round-trip check
+        run: |
+          npm audit --omit=dev --audit-level=high
+          node e2e/check_npm_audit_allowlist.mjs
+          node e2e/verify_xlsx_export.mjs
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-          cache: "pip"
-          cache-dependency-path: |
-            backend/requirements.lock
-            ml/requirements.lock
-            requirements-dev.txt
-
-      - name: Install locked runtime and dev dependencies
+      - name: Install Python locked dependencies & Playwright Chromium
         run: |
           python -m pip install --upgrade pip
-          pip install -r backend/requirements.lock -r ml/requirements.lock -r requirements-dev.txt
+          pip install -r backend/requirements.lock -r ml/requirements.lock -r requirements-dev.lock
+          pip check
+          python -m playwright install --with-deps chromium
 
-      - name: Run Backend & ML Pytest Suite (Deterministic & Randomized)
+      - name: Run Playwright Chromium CSP & Storage Migration Smoke Suites
         run: |
-          pytest backend/tests ml/tests -q -p no:randomly -W error::sklearn.exceptions.InconsistentVersionWarning
-          pytest backend/tests ml/tests -q -p randomly -W error::sklearn.exceptions.InconsistentVersionWarning
+          python e2e/csp_smoke.py
+          python e2e/storage_migration_smoke.py

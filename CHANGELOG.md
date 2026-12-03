@@ -2,7 +2,36 @@
 
 All notable security, ML integrity, API contract, and frontend hardening changes to **FloodPred** are documented in this file.
 
-## [Unreleased] — Audit Hardening (`fix/audit-hardening`)
+## [Unreleased] — Audit Follow-Up (`fix/audit-followup`)
+
+### 🛡️ Browser-Verified CSP, Cookie Auth & Multi-Worker Security (`R1`, `R2`, `R4`)
+
+- **Build-Time Configurable Content-Security-Policy & HTTP Security Headers (`R1`)**:
+  - Replaced static `index.html` `<meta>` CSP with a build/dev-time Vite `transformIndexHtml` generator (`vite.config.js::buildCspPolicy`) reading space-separated `VITE_CSP_CONNECT_SRC` and automatically stripping `http://localhost:8000`, `http://127.0.0.1:8000`, and `ws://localhost:5173` from production bundles unless explicitly configured.
+  - Added `SecurityHeadersMiddleware` (`backend/security_headers.py`) and `docs/deploy/nginx.conf.example` enforcing HTTP-only `frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, and `Permissions-Policy: camera=(), microphone=(), geolocation=(self)`.
+  - Added `/live-monitoring` and `/historical` SPA route aliases and full 12-page headless Chromium Playwright verification (`e2e/csp_smoke.py` + `docs/verification/csp/*.png`) with negative inline-XSS and disallowed-`fetch` enforcement checks.
+- **Opt-In `HttpOnly` Cookie Auth, Double-Submit CSRF & Storage Migration Suite (`R2`)**:
+  - Added opt-in `AUTH_COOKIE_MODE` (`backend/config.py`) and `VITE_AUTH_COOKIE_MODE` (`src/lib/runtimeConfig.js`) while keeping Bearer `localStorage` mode as the backwards-compatible default (`false`).
+  - When enabled, `/api/auth/login` and `/api/auth/register` set `floodpred_session` (`HttpOnly`, `SameSite=Lax`, `Secure` outside `development`) and `floodpred_csrf` (`secrets.token_urlsafe(32)`), `get_current_user` honours Bearer precedence while enforcing constant-time `X-CSRF-Token` double-submit checks (`HTTP 403`) on cookie-authenticated `POST`/`PUT`/`PATCH`/`DELETE` requests, `POST /api/auth/logout` clears both cookies, and wildcard `CORS_ORIGINS="*"` is rejected at startup.
+  - Added 6-case Playwright Chromium verification (`e2e/storage_migration_smoke.py`) covering `floodguard_auth -> floodpred_auth` session migration, malformed JSON resilience, logout cleanup, `401` storage eviction, and cookie-mode token omission.
+- **Atomic Multi-Worker Redis Rate Limiter & Graceful Degradation (`R4`)**:
+  - Added `RedisRateLimiter` (`backend/rate_limit.py`, `redis==8.2.0`) executing an atomic sorted-set (`ZSET`) sliding-window Lua script (`EVAL`) with injectable clock support and `<= 100 ms` socket/connect timeouts (`0.08s`, zero retries).
+  - Configured automatic degradation to `InMemoryRateLimiter` (never failing open to unlimited traffic) whenever Redis is unreachable at startup or mid-flight, surfacing `rateLimiterBackend` and `rateLimiterDegraded` on `GET /api/health`.
+  - Added `docker-compose.yml` (`redis:7-alpine`), parametrised `InMemoryRateLimiter` + `RedisRateLimiter` contract/outage tests, and a 3-worker OS process proof (`e2e/r4_multiworker_proof.py`).
+
+### ⚙️ Supply-Chain Remediation, Universal Python 3.12 Lockfiles & Matrix CI (`R3`, `R5`)
+
+- **Standardized Python `3.12`, Universal PEP 508 Lockfiles & Matrix CI (`R3`)**:
+  - Standardized project runtimes on **Python `3.12`** (`.python-version`) and **Node.js `22` LTS** (`.nvmrc`), documented in `README.md`.
+  - Generated cross-platform universal lockfiles (`backend/requirements.lock`, `ml/requirements.lock`, `requirements-dev.lock`) via `uv pip compile --universal --python-version 3.12`, preserving PEP 508 platform markers (`sys_platform == 'win32'`, `sys_platform != 'win32'`, `platform_python_implementation != 'PyPy'`).
+  - Upgraded `.github/workflows/ci.yml` to read `.python-version` and `.nvmrc`, execute `pytest` across an `[ubuntu-latest, windows-latest]` OS matrix from `.lock` files with `pip check` and `-W error::sklearn.exceptions.InconsistentVersionWarning`, and run `npm audit --omit=dev --audit-level=high`, `e2e/check_npm_audit_allowlist.mjs`, `e2e/verify_xlsx_export.mjs`, `e2e/csp_smoke.py`, and `e2e/storage_migration_smoke.py` in headless Chromium.
+- **Frontend `npm audit` Triage & `xlsx` -> `exceljs` Migration (`R5`)**:
+  - Replaced unmaintained `xlsx@0.18.5` (GHSA-4r6h-8v6p-xvw6, GHSA-5pgg-2g8v-p4x9) with dynamically imported `exceljs@^4.4.0` in `src/lib/export.js` (`export-vendor` lazy chunk), verified via automated workbook round-trip test `e2e/verify_xlsx_export.mjs`.
+  - Upgraded `jspdf@^4.2.1`, `axios@^1.22.0`, `react-router-dom@^7.18.7`, `vite@^6.4.6`, and `"uuid": "^11.1.1"` override, reducing `npm audit --omit=dev` from `7` (`1 critical, 4 high, 2 moderate`) to **`0` vulnerabilities** (and full `npm audit` from `17` to **`0`**). Added `docs/SECURITY.md` and `e2e/check_npm_audit_allowlist.mjs`.
+
+---
+
+## Audit Hardening (`fix/audit-hardening`)
 
 ### ⚠️ Breaking Changes
 

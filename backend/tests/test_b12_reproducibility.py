@@ -9,7 +9,9 @@ from backend.config import PROJECT_ROOT
 from ml.artifact import load_artifact
 
 
-PIN_LINE_RE = re.compile(r"^([A-Za-z0-9_.-]+(?:\[[A-Za-z0-9_,.-]+\])?)==([^\s;#]+)$")
+PIN_LINE_RE = re.compile(
+    r"^([A-Za-z0-9_.-]+(?:\[[A-Za-z0-9_,.-]+\])?)==([^\s;#]+)(?:\s*;\s*.+)?$"
+)
 
 
 def _non_comment_lines(path: Path) -> list[str]:
