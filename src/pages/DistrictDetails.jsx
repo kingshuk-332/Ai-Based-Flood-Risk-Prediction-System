@@ -11,10 +11,12 @@ import RiskFactorWaterfall from '@/components/xai/RiskFactorWaterfall.jsx'
 import ScenarioSimulator from '@/components/xai/ScenarioSimulator.jsx'
 import { districts, historicalFloodEvents, shelters, hospitals } from '@/data/dummyData.js'
 import { useLanguage } from '@/context/LanguageContext.jsx'
+import { useToast } from '@/components/common/Toast.jsx'
 import { useState } from 'react'
 
 export default function DistrictDetails() {
   const { t } = useLanguage()
+  const toast = useToast()
   const { id } = useParams()
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
@@ -26,25 +28,29 @@ export default function DistrictDetails() {
     : []
 
   const handleExportReport = async () => {
-    const { default: jsPDF } = await import('jspdf')
-    const doc = new jsPDF()
-    doc.setFontSize(18)
-    doc.text(`FloodPred — District Flood Dossier: ${district.name}`, 14, 22)
-    doc.setFontSize(10)
-    doc.text(`Timestamp: ${new Date().toLocaleString()}`, 14, 30)
-    doc.line(14, 34, 196, 34)
+    try {
+      const { default: jsPDF } = await import('jspdf')
+      const doc = new jsPDF()
+      doc.setFontSize(18)
+      doc.text(`FloodPred — District Flood Dossier: ${district.name}`, 14, 22)
+      doc.setFontSize(10)
+      doc.text(`Timestamp: ${new Date().toLocaleString()}`, 14, 30)
+      doc.line(14, 34, 196, 34)
 
-    const lines = [
-      `Basin: ${district.river} River`,
-      `Overall Risk Level: ${district.risk.toUpperCase()}`,
-      `Flood Inundation Probability: ${district.floodProbability}%`,
-      `Current Precipitation: ${district.rainfall} mm`,
-      `River Stage: ${district.waterLevel} meters`,
-      `Terrain Elevation: ${district.elevation} meters MSL`,
-      `Total Monitored Population: ${district.population?.toLocaleString()}`,
-    ]
-    lines.forEach((line, i) => doc.text(line, 14, 44 + i * 8))
-    doc.save(`floodpred-${district.id}-dossier.pdf`)
+      const lines = [
+        `Basin: ${district.river} River`,
+        `Overall Risk Level: ${district.risk.toUpperCase()}`,
+        `Flood Inundation Probability: ${district.floodProbability}%`,
+        `Current Precipitation: ${district.rainfall} mm`,
+        `River Stage: ${district.waterLevel} meters`,
+        `Terrain Elevation: ${district.elevation} meters MSL`,
+        `Total Monitored Population: ${district.population?.toLocaleString()}`,
+      ]
+      lines.forEach((line, i) => doc.text(line, 14, 44 + i * 8))
+      doc.save(`floodpred-${district.id}-dossier.pdf`)
+    } catch {
+      toast?.showToast('Unable to load PDF export module. Check your connection and retry.', 'error')
+    }
   }
 
   // Threshold chart time series

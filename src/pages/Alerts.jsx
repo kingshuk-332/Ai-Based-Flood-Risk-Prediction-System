@@ -41,26 +41,34 @@ export default function Alerts() {
   }))
 
   const handleShare = async (a) => {
-    const result = await shareOrCopy({
-      title: `Flood Alert — ${a.district}`,
-      text: `${a.district}: ${a.level} risk. Expected level ${a.expectedLevel}. ${a.action}`,
-    })
-    if (result === 'shared') toast?.showToast('Alert shared', 'success')
-    if (result === 'copied') toast?.showToast('Alert copied to clipboard', 'success')
+    try {
+      const result = await shareOrCopy({
+        title: `Flood Alert — ${a.district}`,
+        text: `${a.district}: ${a.level} risk. Expected level ${a.expectedLevel}. ${a.action}`,
+      })
+      if (result === 'shared') toast?.showToast('Alert shared', 'success')
+      if (result === 'copied') toast?.showToast('Alert copied to clipboard', 'success')
+    } catch {
+      toast?.showToast('Unable to share alert.', 'error')
+    }
   }
 
   const handlePdf = async (a) => {
-    await downloadPdf({
-      title: `Flood Alert — ${a.district}`,
-      subtitle: `Issued ${new Date(a.time).toLocaleString()}`,
-      rows: [
-        ['Risk level', a.level],
-        ['Expected level', a.expectedLevel],
-        ['Recommended action', a.action],
-      ],
-      filename: `alert-${a.district.toLowerCase()}.pdf`,
-    })
-    toast?.showToast('PDF downloaded', 'success')
+    try {
+      await downloadPdf({
+        title: `Flood Alert — ${a.district}`,
+        subtitle: `Issued ${new Date(a.time).toLocaleString()}`,
+        rows: [
+          ['Risk level', a.level],
+          ['Expected level', a.expectedLevel],
+          ['Recommended action', a.action],
+        ],
+        filename: `alert-${a.district.toLowerCase()}.pdf`,
+      })
+      toast?.showToast('PDF downloaded', 'success')
+    } catch (err) {
+      toast?.showToast(err?.message || 'Failed to export alert PDF. Please retry.', 'error')
+    }
   }
 
   return (

@@ -20,36 +20,48 @@ export default function Reports() {
   const notify = (msg, type = 'success') => toast?.showToast(msg, type)
 
   const handlePdf = async (label = 'Flood Risk Summary Report') => {
-    await downloadPdf({
-      title: label,
-      subtitle: `Assam — ${districts.length} districts monitored`,
-      rows: Object.entries(overviewStats).map(([k, v]) => [k.replace(/([A-Z])/g, ' $1'), v]),
-      filename: `${label.toLowerCase().replace(/\s+/g, '-')}.pdf`,
-    })
-    notify(`${label}.pdf downloaded`)
+    try {
+      await downloadPdf({
+        title: label,
+        subtitle: `Assam — ${districts.length} districts monitored`,
+        rows: Object.entries(overviewStats).map(([k, v]) => [k.replace(/([A-Z])/g, ' $1'), v]),
+        filename: `${label.toLowerCase().replace(/\s+/g, '-')}.pdf`,
+      })
+      notify(`${label}.pdf downloaded`)
+    } catch (err) {
+      notify(err?.message || 'Failed to download PDF report. Please retry.', 'error')
+    }
   }
 
   const handleExcel = async () => {
-    await downloadExcel({
-      sheetName: 'Districts',
-      data: districts.map((d) => ({
-        District: d.name,
-        RiskLevel: d.risk,
-        FloodProbability: d.floodProbability,
-        Population: d.population,
-      })),
-      filename: 'flood-risk-districts.xlsx',
-    })
-    notify('flood-risk-districts.xlsx downloaded')
+    try {
+      await downloadExcel({
+        sheetName: 'Districts',
+        data: districts.map((d) => ({
+          District: d.name,
+          RiskLevel: d.risk,
+          FloodProbability: d.floodProbability,
+          Population: d.population,
+        })),
+        filename: 'flood-risk-districts.xlsx',
+      })
+      notify('flood-risk-districts.xlsx downloaded')
+    } catch (err) {
+      notify(err?.message || 'Failed to export Excel spreadsheet. Please retry.', 'error')
+    }
   }
 
   const handleShare = async () => {
-    const result = await shareOrCopy({
-      title: 'FloodPred — Flood Risk Report',
-      text: `Flood risk snapshot for ${districts.length} districts across Assam.`,
-    })
-    if (result === 'shared') notify('Report shared')
-    if (result === 'copied') notify('Report link copied to clipboard')
+    try {
+      const result = await shareOrCopy({
+        title: 'FloodPred — Flood Risk Report',
+        text: `Flood risk snapshot for ${districts.length} districts across Assam.`,
+      })
+      if (result === 'shared') notify('Report shared')
+      if (result === 'copied') notify('Report link copied to clipboard')
+    } catch {
+      notify('Unable to share or copy report summary.', 'error')
+    }
   }
 
   return (

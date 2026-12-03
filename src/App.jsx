@@ -1,33 +1,34 @@
-import { Suspense, lazy, useEffect, useState } from 'react'
-import { Routes, Route } from 'react-router-dom'
+import { Suspense, useEffect, useState } from 'react'
+import { Routes, Route, useLocation } from 'react-router-dom'
 import AppLayout from '@/components/layout/AppLayout.jsx'
 import { ToastProvider } from '@/components/common/Toast.jsx'
 import { AuthProvider } from '@/context/AuthContext.jsx'
 import { LanguageProvider } from '@/context/LanguageContext.jsx'
 import ProtectedRoute from '@/components/auth/ProtectedRoute.jsx'
 import SkeletonLoader from '@/components/common/SkeletonLoader.jsx'
+import ChunkErrorBoundary, { lazyWithRetry } from '@/components/common/ChunkErrorBoundary.jsx'
 
-const Login = lazy(() => import('@/pages/Login.jsx'))
-const Register = lazy(() => import('@/pages/Register.jsx'))
-const ForgotPassword = lazy(() => import('@/pages/ForgotPassword.jsx'))
-const ResetPassword = lazy(() => import('@/pages/ResetPassword.jsx'))
-const Landing = lazy(() => import('@/pages/Landing.jsx'))
-const Dashboard = lazy(() => import('@/pages/Dashboard.jsx'))
-const FloodMap = lazy(() => import('@/pages/FloodMap.jsx'))
-const Predictions = lazy(() => import('@/pages/Predictions.jsx'))
-const WeatherPage = lazy(() => import('@/pages/WeatherPage.jsx'))
-const RiverLevelsPage = lazy(() => import('@/pages/RiverLevelsPage.jsx'))
-const EmergencyPage = lazy(() => import('@/pages/EmergencyPage.jsx'))
-const LiveCamerasPage = lazy(() => import('@/pages/LiveCamerasPage.jsx'))
-const LiveMonitoring = lazy(() => import('@/pages/LiveMonitoring.jsx'))
-const DistrictDetails = lazy(() => import('@/pages/DistrictDetails.jsx'))
-const HistoricalAnalysis = lazy(() => import('@/pages/HistoricalAnalysis.jsx'))
-const Alerts = lazy(() => import('@/pages/Alerts.jsx'))
-const Reports = lazy(() => import('@/pages/Reports.jsx'))
-const SettingsPage = lazy(() => import('@/pages/Settings.jsx'))
-const AdminPanel = lazy(() => import('@/pages/AdminPanel.jsx'))
-const About = lazy(() => import('@/pages/About.jsx'))
-const NotFound = lazy(() => import('@/pages/NotFound.jsx'))
+const Login = lazyWithRetry(() => import('@/pages/Login.jsx'))
+const Register = lazyWithRetry(() => import('@/pages/Register.jsx'))
+const ForgotPassword = lazyWithRetry(() => import('@/pages/ForgotPassword.jsx'))
+const ResetPassword = lazyWithRetry(() => import('@/pages/ResetPassword.jsx'))
+const Landing = lazyWithRetry(() => import('@/pages/Landing.jsx'))
+const Dashboard = lazyWithRetry(() => import('@/pages/Dashboard.jsx'))
+const FloodMap = lazyWithRetry(() => import('@/pages/FloodMap.jsx'))
+const Predictions = lazyWithRetry(() => import('@/pages/Predictions.jsx'))
+const WeatherPage = lazyWithRetry(() => import('@/pages/WeatherPage.jsx'))
+const RiverLevelsPage = lazyWithRetry(() => import('@/pages/RiverLevelsPage.jsx'))
+const EmergencyPage = lazyWithRetry(() => import('@/pages/EmergencyPage.jsx'))
+const LiveCamerasPage = lazyWithRetry(() => import('@/pages/LiveCamerasPage.jsx'))
+const LiveMonitoring = lazyWithRetry(() => import('@/pages/LiveMonitoring.jsx'))
+const DistrictDetails = lazyWithRetry(() => import('@/pages/DistrictDetails.jsx'))
+const HistoricalAnalysis = lazyWithRetry(() => import('@/pages/HistoricalAnalysis.jsx'))
+const Alerts = lazyWithRetry(() => import('@/pages/Alerts.jsx'))
+const Reports = lazyWithRetry(() => import('@/pages/Reports.jsx'))
+const SettingsPage = lazyWithRetry(() => import('@/pages/Settings.jsx'))
+const AdminPanel = lazyWithRetry(() => import('@/pages/AdminPanel.jsx'))
+const About = lazyWithRetry(() => import('@/pages/About.jsx'))
+const NotFound = lazyWithRetry(() => import('@/pages/NotFound.jsx'))
 
 function RouteLoader() {
   return (
@@ -38,6 +39,7 @@ function RouteLoader() {
 }
 
 export default function App() {
+  const location = useLocation()
   // Themes: 'eco-teal' | 'ocean-navy' | 'cyber-matrix'
   const [theme, setTheme] = useState(() => {
     const current = localStorage.getItem('floodpred_theme')
@@ -71,8 +73,9 @@ export default function App() {
     <AuthProvider>
       <LanguageProvider>
         <ToastProvider>
-          <Suspense fallback={<RouteLoader />}>
-            <Routes>
+          <ChunkErrorBoundary resetKey={location.pathname}>
+            <Suspense fallback={<RouteLoader />}>
+              <Routes>
               {/* Public — no layout, no auth required */}
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />
@@ -116,8 +119,9 @@ export default function App() {
 
                 <Route path="*" element={<NotFound />} />
               </Route>
-            </Routes>
-          </Suspense>
+              </Routes>
+            </Suspense>
+          </ChunkErrorBoundary>
         </ToastProvider>
       </LanguageProvider>
     </AuthProvider>

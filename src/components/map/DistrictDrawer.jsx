@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { ResponsiveContainer, AreaChart, Area } from 'recharts'
 import { RISK_COLORS, CHART_THEME } from '@/theme/ecoTheme.js'
 import { rainfallTrend, riverLevelTrend } from '@/data/dummyData.js'
+import { useToast } from '@/components/common/Toast.jsx'
 
 function MiniSparkline({ data, dataKey, color }) {
   return (
@@ -29,34 +30,39 @@ function MiniSparkline({ data, dataKey, color }) {
 }
 
 export default function DistrictDrawer({ district, isOpen, onClose }) {
+  const toast = useToast()
   if (!district) return null
 
   const risk = RISK_COLORS[district.risk] || RISK_COLORS.safe
 
   const handleExportPDF = async () => {
-    const { default: jsPDF } = await import('jspdf')
-    const doc = new jsPDF()
-    doc.setFontSize(18)
-    doc.text(`FloodPred — ${district.name} Risk Report`, 14, 22)
-    doc.setFontSize(11)
-    doc.text(`Generated: ${new Date().toLocaleString()}`, 14, 32)
-    doc.setLineWidth(0.5)
-    doc.line(14, 36, 196, 36)
+    try {
+      const { default: jsPDF } = await import('jspdf')
+      const doc = new jsPDF()
+      doc.setFontSize(18)
+      doc.text(`FloodPred — ${district.name} Risk Report`, 14, 22)
+      doc.setFontSize(11)
+      doc.text(`Generated: ${new Date().toLocaleString()}`, 14, 32)
+      doc.setLineWidth(0.5)
+      doc.line(14, 36, 196, 36)
 
-    doc.setFontSize(12)
-    const y = 44
-    const lines = [
-      `District: ${district.name}`,
-      `River: ${district.river}`,
-      `Risk Level: ${risk.label}`,
-      `Rainfall: ${district.rainfall} mm`,
-      `Water Level: ${district.waterLevel} m`,
-      `Elevation: ${district.elevation} m`,
-      `Population: ${district.population?.toLocaleString()}`,
-      `Flood Probability: ${district.floodProbability}%`,
-    ]
-    lines.forEach((line, i) => doc.text(line, 14, y + i * 8))
-    doc.save(`floodpred-${district.id}-report.pdf`)
+      doc.setFontSize(12)
+      const y = 44
+      const lines = [
+        `District: ${district.name}`,
+        `River: ${district.river}`,
+        `Risk Level: ${risk.label}`,
+        `Rainfall: ${district.rainfall} mm`,
+        `Water Level: ${district.waterLevel} m`,
+        `Elevation: ${district.elevation} m`,
+        `Population: ${district.population?.toLocaleString()}`,
+        `Flood Probability: ${district.floodProbability}%`,
+      ]
+      lines.forEach((line, i) => doc.text(line, 14, y + i * 8))
+      doc.save(`floodpred-${district.id}-report.pdf`)
+    } catch {
+      toast?.showToast('Unable to load PDF export module. Check your connection and retry.', 'error')
+    }
   }
 
   return (

@@ -71,6 +71,9 @@ jobs:
       - name: Build production bundle
         run: npx vite build
 
+      - name: Enforce bundle size & lazy-chunk modulepreload budgets
+        run: npm run check:size
+
       - name: Enforce npm audit production gate & ExcelJS round-trip check
         run: |
           npm audit --omit=dev --audit-level=high
@@ -84,7 +87,8 @@ jobs:
           pip check
           python -m playwright install --with-deps chromium
 
-      - name: Run Playwright Chromium CSP & Storage Migration Smoke Suites
+      - name: Run Playwright Chromium CSP, Lazy Chunks & Storage Migration Smoke Suites
         run: |
           python e2e/csp_smoke.py
+          python e2e/lazy_chunks_smoke.py
           python e2e/storage_migration_smoke.py

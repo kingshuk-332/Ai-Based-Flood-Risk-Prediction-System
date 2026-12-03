@@ -3,11 +3,12 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import {
   LayoutDashboard, Sparkles, Map, CloudRain, Waves, Bell, Shield,
-  Video, History, FileText, Settings, LogOut, ShieldCheck,
+  Activity, Video, History, FileText, Settings, LogOut, ShieldCheck,
   ChevronLeft, ChevronRight,
 } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext.jsx'
 import { useLanguage } from '@/context/LanguageContext.jsx'
+import { scheduleLiveMonitoringPrefetch } from '@/lib/chunkPrefetch.js'
 
 // ── Sidebar Collapse Context ───────────────────────────────────────────────
 const SidebarContext = createContext({ collapsed: true, setCollapsed: () => {} })
@@ -28,6 +29,7 @@ const ITEMS = [
   { to: '/weather', key: 'weather', label: 'Live Weather', icon: CloudRain },
   { to: '/river-levels', key: 'riverLevels', label: 'River Water Levels', icon: Waves },
   { to: '/alerts', key: 'alerts', label: 'Real-Time Alerts', icon: Bell },
+  { to: '/live-monitoring', key: 'liveMonitoring', label: 'Live Monitoring', icon: Activity, prefetch: scheduleLiveMonitoringPrefetch },
   { to: '/emergency', key: 'emergency', label: 'Emergency Services', icon: Shield },
   { to: '/live-cameras', key: 'cameras', label: 'Live CCTV Feeds', icon: Video },
   { to: '/historical-data', key: 'historicalAnalytics', label: 'Historical Analysis', icon: History },
@@ -77,6 +79,9 @@ export default function Sidebar() {
             <Link
               key={item.key}
               to={item.to}
+              onMouseEnter={item.prefetch}
+              onFocus={item.prefetch}
+              aria-label={item.label || t(item.key)}
               className={linkClass(active)}
               title={collapsed ? (item.label || t(item.key)) : undefined}
             >

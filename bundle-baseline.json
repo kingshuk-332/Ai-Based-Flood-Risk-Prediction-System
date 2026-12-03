@@ -1,0 +1,41 @@
+{
+  "budgets": {
+    "entryMaxGzipBytes": 120000,
+    "nonVendorMaxGzipBytes": 150000,
+    "vendorMaxGzipGrowthRatio": 0.1,
+    "forbiddenModulePreloads": [
+      "vendor-exceljs",
+      "vendor-apexcharts"
+    ]
+  },
+  "entry": {
+    "rawBytes": 280789,
+    "gzipBytes": 92340
+  },
+  "vendorChunks": {
+    "vendor-exceljs": {
+      "rawBytes": 940194,
+      "gzipBytes": 271328
+    },
+    "vendor-apexcharts": {
+      "rawBytes": 864272,
+      "gzipBytes": 249113
+    },
+    "recharts": {
+      "rawBytes": 420873,
+      "gzipBytes": 113589
+    },
+    "export-pdf": {
+      "rawBytes": 390827,
+      "gzipBytes": 128847
+    },
+    "leaflet": {
+      "rawBytes": 154659,
+      "gzipBytes": 45204
+    },
+    "react": {
+      "rawBytes": 185177,
+      "gzipBytes": 61107
+    }
+  }
+}

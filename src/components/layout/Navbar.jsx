@@ -14,6 +14,7 @@ import { districts as fallbackDistricts } from '@/data/dummyData.js'
 import api from '@/services/api.js'
 import { getFloodNews } from '@/services/newsApi.js'
 import { IS_DEMO_MODE } from '@/lib/runtimeConfig.js'
+import { scheduleLiveMonitoringPrefetch } from '@/lib/chunkPrefetch.js'
 
 function formatTimeAgo(isoString) {
   if (!isoString) return 'Just now'
@@ -28,6 +29,7 @@ const NAV_LINKS = [
   { to: '/', label: 'Home' },
   { to: '/dashboard', label: 'Dashboard' },
   { to: '/flood-map', label: 'GIS Flood Map' },
+  { to: '/live-monitoring', label: 'Live Monitoring', prefetch: scheduleLiveMonitoringPrefetch },
   { to: '/weather', label: 'Live Weather' },
   { to: '/river-levels', label: 'River Levels' },
   { to: '/predictions', label: 'AI Predictions' },
@@ -616,6 +618,8 @@ export default function Navbar({ theme = 'dark', setTheme }) {
                 <NavLink
                   key={link.to}
                   to={link.to}
+                  onMouseEnter={link.prefetch}
+                  onFocus={link.prefetch}
                   onClick={() => setMobileOpen(false)}
                   className={({ isActive }) =>
                     `rounded-lg px-3 py-2.5 text-sm font-medium ${

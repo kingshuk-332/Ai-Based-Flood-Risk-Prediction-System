@@ -3,10 +3,32 @@
 // Both are dynamically imported on demand so initial page loads never download
 // heavy PDF/Excel vendor libraries.
 
+async function loadJsPdf() {
+  try {
+    const mod = await import('jspdf')
+    return mod.default ?? mod
+  } catch (err) {
+    const wrapped = new Error('Unable to load PDF export module. Check your connection and retry.')
+    wrapped.cause = err
+    throw wrapped
+  }
+}
+
+async function loadExcelJs() {
+  try {
+    const excelModule = await import('exceljs')
+    return excelModule.default ?? excelModule
+  } catch (err) {
+    const wrapped = new Error('Unable to load Excel export module. Check your connection and retry.')
+    wrapped.cause = err
+    throw wrapped
+  }
+}
+
 /** Download a simple text-based PDF report. `rows` is an array of [label, value] pairs. */
 export async function downloadPdf({ title, subtitle, rows = [], filename = 'report.pdf' }) {
-  const { default: jsPDF } = await import('jspdf')
-  const doc = new jsPDF()
+  const JsPDF = await loadJsPdf()
+  const doc = new JsPDF()
   const marginX = 14
   let y = 20
 
@@ -44,8 +66,7 @@ export async function downloadPdf({ title, subtitle, rows = [], filename = 'repo
 
 /** Build a real .xlsx workbook buffer from an array of row objects using ExcelJS. */
 export async function buildExcelBuffer({ sheetName = 'Sheet1', data = [] }) {
-  const excelModule = await import('exceljs')
-  const ExcelJS = excelModule.default ?? excelModule
+  const ExcelJS = await loadExcelJs()
   const workbook = new ExcelJS.Workbook()
   const worksheet = workbook.addWorksheet(sheetName)
 

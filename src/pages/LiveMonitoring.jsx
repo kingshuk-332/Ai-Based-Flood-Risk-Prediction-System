@@ -1,5 +1,7 @@
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 import Breadcrumbs from '@/components/common/Breadcrumbs.jsx'
+import SkeletonLoader from '@/components/common/SkeletonLoader.jsx'
+import ChunkErrorBoundary, { lazyWithRetry } from '@/components/common/ChunkErrorBoundary.jsx'
 import LiveMap from '@/components/monitoring/LiveMap.jsx'
 import WeatherDashboard from '@/components/monitoring/WeatherDashboard.jsx'
 import RiverWaterLevel from '@/components/monitoring/RiverWaterLevel.jsx'
@@ -7,11 +9,12 @@ import MonitoringCards from '@/components/monitoring/MonitoringCards.jsx'
 import LiveNewsPanel from '@/components/monitoring/LiveNewsPanel.jsx'
 import EmergencyPanel from '@/components/monitoring/EmergencyPanel.jsx'
 import AlertsPanel from '@/components/monitoring/AlertsPanel.jsx'
-import LiveCharts from '@/components/monitoring/LiveCharts.jsx'
 import LiveCameraSection from '@/components/monitoring/LiveCameraSection.jsx'
 import WeatherForecast from '@/components/monitoring/WeatherForecast.jsx'
 import UserLocation from '@/components/monitoring/UserLocation.jsx'
 import HistoricalTimeline from '@/components/monitoring/HistoricalTimeline.jsx'
+
+const LiveCharts = lazyWithRetry(() => import('@/components/monitoring/LiveCharts.jsx'))
 
 import { useLiveWeather } from '@/hooks/useLiveWeather.js'
 import { useGeolocation } from '@/hooks/useGeolocation.js'
@@ -95,7 +98,14 @@ export default function LiveMonitoring() {
       </div>
 
       {/* Live ApexCharts Section */}
-      <LiveCharts />
+      <ChunkErrorBoundary
+        title="Live Analytics & Trends Unavailable"
+        description="The interactive charting bundle could not be loaded. Live GIS map, river levels, and alerts remain operational."
+      >
+        <Suspense fallback={<SkeletonLoader variant="chart" height={220} />}>
+          <LiveCharts />
+        </Suspense>
+      </ChunkErrorBoundary>
 
       {/* Live Camera Feeds Section */}
       <LiveCameraSection />
