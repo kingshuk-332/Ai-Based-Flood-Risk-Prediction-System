@@ -2,9 +2,10 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+import secrets
 from typing import Optional
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, Response, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 import bcrypt
 from jose import JWTError, jwt
@@ -16,6 +17,11 @@ from backend.database import get_db
 
 settings = get_settings()
 bearer_scheme = HTTPBearer(auto_error=False)
+
+SESSION_COOKIE_NAME = "floodpred_session"
+CSRF_COOKIE_NAME = "floodpred_csrf"
+CSRF_HEADER_NAME = "X-CSRF-Token"
+STATE_CHANGING_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
 
 _last_ts_us: int = 0
 
@@ -110,19 +116,83 @@ def decode_token(token: str) -> dict:
         )
 
 
+def set_auth_cookies(response: Response, access_token: str) -> None:
+    """Set HttpOnly session cookie and readable CSRF cookie when AUTH_COOKIE_MODE is enabled."""
+    cfg = get_settings()
+    if not cfg.AUTH_COOKIE_MODE:
+        return
+    is_secure = (cfg.ENVIRONMENT or "development").strip().lower() != "development"
+    max_age = cfg.ACCESS_TOKEN_EXPIRE_MINUTES * 60
+    csrf_token = secrets.token_urlsafe(32)
+    response.set_cookie(
+        key=SESSION_COOKIE_NAME,
+        value=access_token,
+        httponly=True,
+        secure=is_secure,
+        samesite="lax",
+        path="/",
+        max_age=max_age,
+    )
+    response.set_cookie(
+        key=CSRF_COOKIE_NAME,
+        value=csrf_token,
+        httponly=False,
+        secure=is_secure,
+        samesite="lax",
+        path="/",
+        max_age=max_age,
+    )
+
+
+def clear_auth_cookies(response: Response) -> None:
+    """Clear both session and CSRF cookies across Bearer and Cookie auth modes."""
+    cfg = get_settings()
+    is_secure = (cfg.ENVIRONMENT or "development").strip().lower() != "development"
+    response.delete_cookie(
+        key=SESSION_COOKIE_NAME,
+        path="/",
+        secure=is_secure,
+        httponly=True,
+        samesite="lax",
+    )
+    response.delete_cookie(
+        key=CSRF_COOKIE_NAME,
+        path="/",
+        secure=is_secure,
+        httponly=False,
+        samesite="lax",
+    )
+
+
 # ---------------------------------------------------------------------------
 # FastAPI dependencies
 # ---------------------------------------------------------------------------
 
 async def get_current_user(
+    request: Request,
     credentials: Optional[HTTPAuthorizationCredentials] = Depends(bearer_scheme),
     db: AsyncSession = Depends(get_db),
 ):
-    """Resolve the current user from a Bearer token. Returns the User ORM object."""
-    if credentials is None:
+    """Resolve the current user from a Bearer token or (when enabled) session cookie."""
+    cfg = get_settings()
+    raw_token: Optional[str] = None
+    auth_source: Optional[str] = None
+
+    if credentials is not None and credentials.credentials:
+        raw_token = credentials.credentials
+        auth_source = "bearer"
+    elif cfg.AUTH_COOKIE_MODE:
+        cookie_token = request.cookies.get(SESSION_COOKIE_NAME)
+        if cookie_token:
+            raw_token = cookie_token
+            auth_source = "cookie"
+
+    if raw_token is None or auth_source is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Not authenticated")
 
-    payload = decode_token(credentials.credentials)
+    request.state.auth_source = auth_source
+
+    payload = decode_token(raw_token)
     token_typ = payload.get("typ")
     if token_typ is not None:
         if token_typ != "access":
@@ -153,6 +223,19 @@ async def get_current_user(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Token invalidated by password change",
         )
+
+    if auth_source == "cookie" and request.method.upper() in STATE_CHANGING_METHODS:
+        csrf_cookie = request.cookies.get(CSRF_COOKIE_NAME)
+        csrf_header = request.headers.get(CSRF_HEADER_NAME)
+        if (
+            not csrf_cookie
+            or not csrf_header
+            or not secrets.compare_digest(csrf_cookie, csrf_header)
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="CSRF token missing or invalid",
+            )
 
     return user
 

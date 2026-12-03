@@ -92,10 +92,24 @@ Historical Assam flood events in the ASDMA archive occur predominantly during th
 - **Single-Use Reset & Session Invalidation**: Every token embeds a sub-second monotonic `iat` claim. Completing a password reset updates `users.password_changed_at`, immediately invalidating both the consumed reset token and any pre-reset access tokens.
 - **Isolated Rate Limiting**: `backend/rate_limit.py` enforces separate sliding-window buckets per endpoint (`login` keyed by `(ip, username)` plus a higher per-IP ceiling, `register`, `forgot_password`, `reset_password`, `predict`, `predict_live`), honours `X-Forwarded-For` exclusively from configured `TRUSTED_PROXIES`, and returns `HTTP 429` with `Retry-After`.
 
-### 4.2 Browser `localStorage` JWT Trade-Off & Strict Content-Security-Policy (CSP)
+### 4.2 Dual-Mode Session Architecture: Bearer `localStorage` vs. Opt-In `HttpOnly` Cookie + Double-Submit CSRF (`R2`)
 
-- **Architectural Trade-Off**: FloodPred's decoupled SPA/API deployment stores the session JWT under `localStorage["floodpred_auth"]` and attaches it via `Authorization: Bearer <token>`. Compared with cookies, `localStorage` avoids cross-origin `SameSite` friction and ambient CSRF exposure when the Vite frontend and FastAPI backend are hosted on separate origins, at the trade-off that any same-origin XSS vulnerability could read `localStorage`.
-- **Defense-in-Depth Mitigations**:
-  1. **Strict CSP (`index.html`)**: Enforces `default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'`, completely blocking inline scripts (`'unsafe-inline'` is prohibited in `script-src`) and `eval()` while permitting required stylesheet, font, OpenStreetMap/CARTO/ArcGIS map tile, and Open-Meteo/API `connect-src` origins.
-  2. **Input Sanitization & Escaping**: Usernames are restricted to `^[A-Za-z0-9_.-]{3,50}$`, emails are validated via `EmailStr` (`<= 120` chars), React escapes rendered text nodes by default, and transactional emails HTML-escape all user values while redacting reset tokens from server logs.
-  3. **Production Reverse-Proxy Option**: When deploying frontend and API behind a single HTTPS domain, operators requiring zero JS token access can front token issuance with an `HttpOnly; Secure; SameSite=Lax` session cookie paired with a CSRF token header.
+FloodPred supports two explicitly selectable session transport modes controlled by `AUTH_COOKIE_MODE` (`backend/config.py`) on the backend and `VITE_AUTH_COOKIE_MODE` on the frontend:
+
+1. **Default Bearer Mode (`AUTH_COOKIE_MODE=false` / `VITE_AUTH_COOKIE_MODE=false`)**:
+   - **Mechanism**: `/api/auth/login` and `/api/auth/register` return `{ user, token }` in JSON without emitting session cookies. The SPA stores the session under `localStorage["floodpred_auth"]` (with automatic one-time migration from `floodguard_auth`) and attaches `Authorization: Bearer <token>` on API calls.
+   - **Threat Model & Trade-Off**: Works out-of-the-box across split-origin deployments (e.g., separate static CDN + API origin) with zero ambient cookie attachment and zero cross-site request forgery (CSRF) surface, at the trade-off that any same-origin JavaScript execution (XSS) could read the JWT from `localStorage`.
+
+2. **Opt-In `HttpOnly` Cookie + Double-Submit CSRF Mode (`AUTH_COOKIE_MODE=true` / `VITE_AUTH_COOKIE_MODE=true`)**:
+   - **Cookie Issuance**: `/api/auth/login` and `/api/auth/register` continue returning the unchanged JSON response body for API compatibility while also setting two cookies (`Path=/`, `SameSite=Lax`, `Secure=true` whenever `ENVIRONMENT != "development"`):
+     - `floodpred_session`: `HttpOnly` cookie holding the signed `typ="access"` JWT (inaccessible to `document.cookie`, preventing XSS token exfiltration).
+     - `floodpred_csrf`: JavaScript-readable cookie (`HttpOnly=false`) holding 32 bytes of `secrets.token_urlsafe(32)` entropy.
+   - **Frontend Behaviour**: When `VITE_AUTH_COOKIE_MODE=true`, Axios enables `withCredentials: true`, omits the JWT from `localStorage` (persisting only non-secret user profile fields), reads `floodpred_csrf` from `document.cookie` to attach `X-CSRF-Token` on `POST`/`PUT`/`PATCH`/`DELETE`, and calls `POST /api/auth/logout` on sign-out.
+   - **Double-Submit CSRF Enforcement & Bearer Precedence**:
+     - `get_current_user` resolves credentials with **Bearer precedence**: if `Authorization: Bearer <token>` is present (`request.state.auth_source = "bearer"`), Bearer authentication wins over any cookie and is 100% exempt from CSRF checks so CLI/SDK/API integrations continue seamlessly.
+     - When authenticated via `floodpred_session` (`request.state.auth_source = "cookie"`), all token checks (`exp`, `typ == "access"`, `password_changed_at`) run identically (`HTTP 401` on failure), and state-changing methods (`POST`, `PUT`, `PATCH`, `DELETE`) additionally verify `X-CSRF-Token` against `floodpred_csrf` using `secrets.compare_digest` (`HTTP 403` on missing or mismatched tokens).
+   - **Logout & Explicit CORS Guard**: `POST /api/auth/logout` clears both `floodpred_session` and `floodpred_csrf` (`Max-Age=0`) in either mode. Startup validation in both `Settings` and `validate_cors_origins` refuses wildcard (`*`) or empty `CORS_ORIGINS` with `ValueError` whenever `AUTH_COOKIE_MODE=true`.
+
+3. **Defense-in-Depth Mitigations Across Both Modes**:
+   - **Strict CSP**: Enforces `default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'`, blocking inline scripts (`'unsafe-inline'` is prohibited in `script-src`) and `eval()` while permitting required stylesheet, font, OpenStreetMap/CARTO/ArcGIS map tile, and Open-Meteo/API `connect-src` origins.
+   - **Input Sanitization & Escaping**: Usernames are restricted to `^[A-Za-z0-9_.-]{3,50}$`, emails are validated via `EmailStr` (`<= 120` chars), React escapes rendered text nodes by default, and transactional emails HTML-escape all user values while redacting reset tokens from server logs.

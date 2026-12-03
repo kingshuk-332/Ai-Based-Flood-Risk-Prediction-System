@@ -1,5 +1,5 @@
 import axios from 'axios'
-import { API_BASE_URL, IS_DEMO_MODE } from '@/lib/runtimeConfig.js'
+import { API_BASE_URL, IS_DEMO_MODE, isAuthCookieMode } from '@/lib/runtimeConfig.js'
 import {
   districts,
   overviewStats,
@@ -22,11 +22,40 @@ import {
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
   timeout: 10000,
+  withCredentials: isAuthCookieMode(),
 })
 
+const CSRF_STATE_CHANGING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
+
+export function readCsrfCookie() {
+  if (typeof document === 'undefined' || !document.cookie) return null
+  const prefix = 'floodpred_csrf='
+  for (const rawPart of document.cookie.split(';')) {
+    const part = rawPart.trim()
+    if (part.startsWith(prefix)) {
+      return decodeURIComponent(part.slice(prefix.length))
+    }
+  }
+  return null
+}
+
 // ── Auth interceptor ──
-// Automatically attach the JWT token to every request if available.
+// In default Bearer mode, attach the JWT token from localStorage.
+// In opt-in cookie mode (VITE_AUTH_COOKIE_MODE=true), rely on the HttpOnly
+// session cookie via withCredentials and attach X-CSRF-Token on mutating verbs.
 apiClient.interceptors.request.use((config) => {
+  if (isAuthCookieMode()) {
+    config.withCredentials = true
+    const method = String(config.method || 'get').toUpperCase()
+    if (CSRF_STATE_CHANGING_METHODS.has(method)) {
+      const csrfToken = readCsrfCookie()
+      if (csrfToken) {
+        config.headers['X-CSRF-Token'] = csrfToken
+      }
+    }
+    return config
+  }
+
   const stored =
     localStorage.getItem('floodpred_auth') ?? localStorage.getItem('floodguard_auth')
   if (stored) {
@@ -54,7 +83,8 @@ apiClient.interceptors.response.use(
   (error) => {
     const status = error?.response?.status
     const url = error?.config?.url || ''
-    const isAuthEndpoint = url.includes('/auth/login') || url.includes('/auth/register')
+    const isAuthEndpoint =
+      url.includes('/auth/login') || url.includes('/auth/register') || url.includes('/auth/logout')
 
     if (status === 401 && !isAuthEndpoint) {
       localStorage.removeItem('floodpred_auth')
@@ -83,6 +113,9 @@ export const api = {
 
   register: (userData) =>
     apiClient.post('/auth/register', userData).then((r) => r.data),
+
+  logout: () =>
+    apiClient.post('/auth/logout').then((r) => r.data),
 
   forgotPassword: (email) =>
     apiClient.post('/auth/forgot-password', { email }).then((r) => r.data),

@@ -30,10 +30,11 @@ class Settings(BaseSettings):
     # Database
     DATABASE_URL: str = f"sqlite+aiosqlite:///{PROJECT_ROOT / 'backend' / 'floodguard.db'}"
 
-    # JWT
+    # JWT & opt-in HttpOnly cookie auth
     SECRET_KEY: str = _DEFAULT_SECRET_KEY
     JWT_ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24  # 24 hours
+    AUTH_COOKIE_MODE: bool = False
 
     # CORS
     CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
@@ -82,6 +83,14 @@ class Settings(BaseSettings):
                 is_default,
                 len(self.SECRET_KEY),
             )
+        if self.AUTH_COOKIE_MODE:
+            parsed_origins = [o.strip() for o in (self.CORS_ORIGINS or "").split(",") if o.strip()]
+            if not parsed_origins or "*" in parsed_origins:
+                raise ValueError(
+                    "CORS_ORIGINS must specify explicit origins and must not contain '*' "
+                    "when AUTH_COOKIE_MODE is enabled."
+                )
+
         return self
 
 

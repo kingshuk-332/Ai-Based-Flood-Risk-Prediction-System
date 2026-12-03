@@ -39,6 +39,8 @@ _ = engine
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Create tables and apply idempotent migrations on startup."""
+    cfg = get_settings()
+    validate_cors_origins(parse_cors_origins(cfg.CORS_ORIGINS), cfg.AUTH_COOKIE_MODE)
     await init_db(db_module.engine)
     yield
 
@@ -55,12 +57,25 @@ def parse_cors_origins(cors_origins: str) -> list[str]:
     return [o.strip() for o in cors_origins.split(",") if o.strip()]
 
 
+def validate_cors_origins(origins: list[str], auth_cookie_mode: bool) -> list[str]:
+    """Refuse wildcard or empty CORS_ORIGINS when AUTH_COOKIE_MODE is enabled."""
+    if auth_cookie_mode and (not origins or "*" in origins):
+        raise ValueError(
+            "CORS_ORIGINS must specify explicit origins and must not contain '*' "
+            "when AUTH_COOKIE_MODE is enabled."
+        )
+    return origins
+
+
 # ---------------------------------------------------------------------------
 # CORS
 # ---------------------------------------------------------------------------
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=parse_cors_origins(settings.CORS_ORIGINS),
+    allow_origins=validate_cors_origins(
+        parse_cors_origins(settings.CORS_ORIGINS),
+        settings.AUTH_COOKIE_MODE,
+    ),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

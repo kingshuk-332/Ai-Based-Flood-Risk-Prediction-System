@@ -14,3 +14,7 @@ export const IS_DEMO_MODE = String(rawUseBackend).trim().toLowerCase() === 'fals
 export const USE_BACKEND = !IS_DEMO_MODE
 export const API_BASE_URL =
   import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL || '/api'
+
+export function isAuthCookieMode() {
+  return import.meta.env.VITE_AUTH_COOKIE_MODE === 'true'
+}

@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, useCallback } from 'react'
 import api from '@/services/api.js'
-import { USE_BACKEND } from '@/lib/runtimeConfig.js'
+import { USE_BACKEND, isAuthCookieMode } from '@/lib/runtimeConfig.js'
 
 const AuthContext = createContext(null)
 const STORAGE_KEY = 'floodpred_auth'
@@ -40,23 +40,78 @@ function extractErrorMessage(detailOrErr, fallback) {
   return fallback
 }
 
+function sanitizeCookieProfile(user) {
+  if (!user || typeof user !== 'object') return null
+  return {
+    username: user.username ?? '',
+    email: user.email ?? '',
+    role: user.role ?? 'user',
+    full_name: user.full_name ?? null,
+  }
+}
+
+function buildAuthState(token, user) {
+  if (isAuthCookieMode()) {
+    const profile = sanitizeCookieProfile(user)
+    return profile ? { user: profile } : null
+  }
+  return { token, user }
+}
+
+function normalizeStoredSession(parsed, cookieMode) {
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    return null
+  }
+  if (cookieMode) {
+    const profile = sanitizeCookieProfile(parsed.user)
+    if (!profile || !profile.username) return null
+    return { user: profile }
+  }
+  if (
+    typeof parsed.token !== 'string' ||
+    !parsed.token ||
+    !parsed.user ||
+    typeof parsed.user !== 'object'
+  ) {
+    return null
+  }
+  return parsed
+}
+
 function readStoredAuth() {
+  const cookieMode = isAuthCookieMode()
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    if (raw) {
-      return JSON.parse(raw)
+    if (raw !== null) {
+      localStorage.removeItem(LEGACY_STORAGE_KEY)
+      const rawParsed = JSON.parse(raw)
+      const normalized = normalizeStoredSession(rawParsed, cookieMode)
+      if (!normalized) {
+        localStorage.removeItem(STORAGE_KEY)
+        return null
+      }
+      if (cookieMode && 'token' in rawParsed) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized))
+      }
+      return normalized
     }
     // One-time automatic migration from legacy 'floodguard_auth' key so existing
     // signed-in browser sessions continue seamlessly after the FloodPred rename.
     const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY)
-    if (legacyRaw) {
-      const parsed = JSON.parse(legacyRaw)
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed))
+    if (legacyRaw !== null) {
+      const normalized = normalizeStoredSession(JSON.parse(legacyRaw), cookieMode)
       localStorage.removeItem(LEGACY_STORAGE_KEY)
-      return parsed
+      if (!normalized) {
+        localStorage.removeItem(STORAGE_KEY)
+        return null
+      }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized))
+      return normalized
     }
     return null
   } catch {
+    localStorage.removeItem(STORAGE_KEY)
+    localStorage.removeItem(LEGACY_STORAGE_KEY)
     return null
   }
 }
@@ -82,7 +137,7 @@ export function AuthProvider({ children }) {
     try {
       if (USE_BACKEND) {
         const data = await api.login({ username, password })
-        setAuth({ token: data.token, user: data.user })
+        setAuth(buildAuthState(data.token, data.user))
         return data.user
       }
       if (!import.meta.env.DEV) {
@@ -109,7 +164,7 @@ export function AuthProvider({ children }) {
     try {
       if (USE_BACKEND) {
         const data = await api.register({ username, email, password })
-        setAuth({ token: data.token, user: data.user })
+        setAuth(buildAuthState(data.token, data.user))
         return data.user
       }
       if (!import.meta.env.DEV) {
@@ -174,12 +229,18 @@ export function AuthProvider({ children }) {
 
   const logout = useCallback(() => {
     setAuth(null)
+    localStorage.removeItem(STORAGE_KEY)
+    localStorage.removeItem(LEGACY_STORAGE_KEY)
+    if (isAuthCookieMode() && USE_BACKEND) {
+      api.logout().catch(() => {})
+    }
   }, [])
 
+  const cookieMode = isAuthCookieMode()
   const value = {
     user: auth?.user || null,
-    token: auth?.token || null,
-    isAuthenticated: !!auth?.token,
+    token: cookieMode ? null : auth?.token || null,
+    isAuthenticated: cookieMode ? Boolean(auth?.user?.username) : Boolean(auth?.token),
     isAdmin: auth?.user?.role === 'admin',
     loading,
     error,

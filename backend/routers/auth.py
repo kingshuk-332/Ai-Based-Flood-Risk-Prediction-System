@@ -3,11 +3,12 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.auth import (
+    clear_auth_cookies,
     create_access_token,
     create_password_reset_token,
     decode_token,
@@ -15,6 +16,7 @@ from backend.auth import (
     hash_password,
     is_token_invalidated_by_password_change,
     next_utc_now,
+    set_auth_cookies,
     verify_password,
 )
 from backend.database import get_db
@@ -46,7 +48,12 @@ async def get_me(current_user: User = Depends(get_current_user)):
 
 
 @router.post("/login", response_model=AuthResponse)
-async def login(body: LoginRequest, request: Request, db: AsyncSession = Depends(get_db)):
+async def login(
+    body: LoginRequest,
+    request: Request,
+    response: Response,
+    db: AsyncSession = Depends(get_db),
+):
     norm_username = body.username.strip().lower()
     enforce_rate_limit(request, "login", username=norm_username)
 
@@ -57,6 +64,7 @@ async def login(body: LoginRequest, request: Request, db: AsyncSession = Depends
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid username or password")
 
     token = create_access_token(data={"sub": user.username, "role": user.role, "typ": "access"})
+    set_auth_cookies(response, token)
     return AuthResponse(
         user=UserResponse(id=user.id, username=user.username, email=user.email, role=user.role),
         token=token,
@@ -64,7 +72,12 @@ async def login(body: LoginRequest, request: Request, db: AsyncSession = Depends
 
 
 @router.post("/register", response_model=AuthResponse, status_code=status.HTTP_201_CREATED)
-async def register(body: RegisterRequest, request: Request, db: AsyncSession = Depends(get_db)):
+async def register(
+    body: RegisterRequest,
+    request: Request,
+    response: Response,
+    db: AsyncSession = Depends(get_db),
+):
     enforce_rate_limit(request, "register")
     norm_username = body.username.strip().lower()
     norm_email = str(body.email).strip().lower()
@@ -90,10 +103,18 @@ async def register(body: RegisterRequest, request: Request, db: AsyncSession = D
     await db.refresh(user)
 
     token = create_access_token(data={"sub": user.username, "role": user.role, "typ": "access"})
+    set_auth_cookies(response, token)
     return AuthResponse(
         user=UserResponse(id=user.id, username=user.username, email=user.email, role=user.role),
         token=token,
     )
+
+
+@router.post("/logout", status_code=status.HTTP_200_OK)
+async def logout(response: Response):
+    """Clear session and CSRF cookies across both authentication modes."""
+    clear_auth_cookies(response)
+    return {"message": "Logged out"}
 
 
 @router.post("/forgot-password", status_code=status.HTTP_200_OK)
