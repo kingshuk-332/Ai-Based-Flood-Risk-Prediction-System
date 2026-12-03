@@ -1,6 +1,12 @@
-"""Tests for R1: HTTP security headers middleware, production vs development
-CSP connect-src scoping, Vite build-time CSP plugin parity, and nginx example."""
+"""Tests for R1 & S1: HTTP security headers middleware, production vs development
+CSP connect-src scoping, empirically tightened style-src* directives (zero 'unsafe-inline'),
+Vite build-time CSP plugin parity, and nginx example."""
 from __future__ import annotations
+
+import json
+import re
+import shutil
+import subprocess
 
 import pytest
 from fastapi.testclient import TestClient
@@ -97,3 +103,86 @@ def test_r1_index_html_has_no_hardcoded_csp_and_nginx_example_complete():
     assert "X-Content-Type-Options" in nginx_text
     assert "Referrer-Policy" in nginx_text
     assert "Permissions-Policy" in nginx_text
+    assert "'unsafe-inline'" not in nginx_text
+
+
+def test_s1_style_src_tightened_no_unsafe_inline_and_vite_parity(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    monkeypatch.delenv("VITE_CSP_CONNECT_SRC", raising=False)
+
+    with TestClient(app) as client:
+        resp = client.get("/api/health")
+
+    prod_csp = resp.headers["Content-Security-Policy"]
+    assert "'unsafe-inline'" not in prod_csp
+    assert "'unsafe-eval'" not in prod_csp
+
+    backend_directives = _parse_directives(prod_csp)
+    expected_style_origins = ["'self'", "https://fonts.googleapis.com"]
+    assert backend_directives.get("style-src") == expected_style_origins
+    assert backend_directives.get("style-src-elem") == expected_style_origins
+    assert backend_directives.get("style-src-attr") == ["'none'"]
+
+    # Verify exact parity with scripts/csp-policy.mjs (re-exported by vite.config.js)
+    vite_cfg_text = (PROJECT_ROOT / "vite.config.js").read_text(encoding="utf-8")
+    assert "./scripts/csp-policy.mjs" in vite_cfg_text
+    node_bin = shutil.which("node")
+    assert node_bin is not None, "Expected node binary in PATH to verify vite.config.js CSP parity"
+    has_vite_deps = (PROJECT_ROOT / "node_modules" / "vite").is_dir()
+    js_entry = "./vite.config.js" if has_vite_deps else "./scripts/csp-policy.mjs"
+    vite_res = subprocess.run(
+        [
+            node_bin,
+            "--input-type=module",
+            "-e",
+            (
+                f"import {{ buildCspPolicy }} from '{js_entry}';"
+                "console.log(JSON.stringify({"
+                "  prod: buildCspPolicy({ mode: 'production' }),"
+                "  dev: buildCspPolicy({ mode: 'development' })"
+                "}));"
+            ),
+        ],
+        cwd=str(PROJECT_ROOT),
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    vite_policies = json.loads(vite_res.stdout.strip())
+    vite_prod_directives = _parse_directives(vite_policies["prod"])
+    assert "'unsafe-inline'" not in vite_policies["prod"]
+    assert vite_prod_directives.get("style-src") == expected_style_origins
+    assert vite_prod_directives.get("style-src-elem") == expected_style_origins
+    assert vite_prod_directives.get("style-src-attr") == ["'none'"]
+    assert vite_prod_directives.get("script-src") == ["'self'"]
+
+    # Development mode allows 'unsafe-inline' solely for Vite HMR <style> injection
+    vite_dev_directives = _parse_directives(vite_policies["dev"])
+    assert "'unsafe-inline'" in vite_dev_directives.get("style-src", [])
+    backend_dev_directives = _parse_directives(build_csp_policy(environment="development"))
+    assert "'unsafe-inline'" in backend_dev_directives.get("style-src", [])
+
+    # Verify nginx.conf.example SPA CSP headers match the tightened style-src* directives
+    nginx_text = (PROJECT_ROOT / "docs" / "deploy" / "nginx.conf.example").read_text(encoding="utf-8")
+    spa_csp_matches = [
+        m.group(1)
+        for m in re.finditer(r'add_header\s+Content-Security-Policy\s+"([^"]+)"', nginx_text)
+        if "script-src" in m.group(1)
+    ]
+    assert len(spa_csp_matches) >= 2
+    for nginx_csp in spa_csp_matches:
+        nginx_dir = _parse_directives(nginx_csp)
+        assert nginx_dir.get("style-src") == expected_style_origins
+        assert nginx_dir.get("style-src-elem") == expected_style_origins
+        assert nginx_dir.get("style-src-attr") == ["'none'"]
+        assert "'unsafe-inline'" not in nginx_csp
+
+    # Verify committed empirical violation dataset exists and records 0 post-fix violations
+    violations_path = PROJECT_ROOT / "docs" / "verification" / "csp" / "style-violations.json"
+    assert violations_path.is_file(), "Missing docs/verification/csp/style-violations.json"
+    dataset = json.loads(violations_path.read_text(encoding="utf-8"))
+    assert len(dataset.get("passes", [])) >= 2
+    assert dataset["passes"][0]["totalViolations"] == 13
+    assert dataset["postFixVerification"]["totalViolations"] == 0

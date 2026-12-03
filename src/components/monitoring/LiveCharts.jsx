@@ -1,9 +1,16 @@
 import { useState } from 'react'
 import Chart from 'react-apexcharts'
+import 'apexcharts/dist/apexcharts.css'
+import 'apexcharts/dist/apexcharts-legend.css'
 import GlassCard from '@/components/common/GlassCard.jsx'
 import {
-  rainfallTrend, riverLevelTrend, floodProbabilityTrend
+  rainfallTrend, riverLevelTrend
 } from '@/data/dummyData.js'
+
+const SHARED_CHART_BASE = {
+  toolbar: { show: false },
+  injectStyleSheet: false,
+}
 
 export default function LiveCharts({ isDarkMode = false }) {
   const [timeRange, setTimeRange] = useState('7d')
@@ -14,7 +21,7 @@ export default function LiveCharts({ isDarkMode = false }) {
 
   // 1. Rainfall Trend Options & Data
   const rainfallOptions = {
-    chart: { id: 'rainfall-chart', toolbar: { show: false }, animations: { enabled: true, easing: 'easeinout', speed: 800 } },
+    chart: { ...SHARED_CHART_BASE, id: 'rainfall-chart', animations: { enabled: true, easing: 'easeinout', speed: 800 } },
     theme: { mode: baseTheme },
     colors: ['#2563EB'],
     stroke: { curve: 'smooth', width: 3 },
@@ -29,7 +36,7 @@ export default function LiveCharts({ isDarkMode = false }) {
 
   // 2. River Water Level Options & Data
   const riverOptions = {
-    chart: { id: 'river-chart', toolbar: { show: false } },
+    chart: { ...SHARED_CHART_BASE, id: 'river-chart' },
     theme: { mode: baseTheme },
     colors: ['#0EA5E9'],
     stroke: { curve: 'smooth', width: 3 },
@@ -44,7 +51,7 @@ export default function LiveCharts({ isDarkMode = false }) {
 
   // 3. Temperature Trend Options & Data
   const tempOptions = {
-    chart: { id: 'temp-chart', toolbar: { show: false } },
+    chart: { ...SHARED_CHART_BASE, id: 'temp-chart' },
     theme: { mode: baseTheme },
     colors: ['#F97316'],
     stroke: { curve: 'smooth', width: 3 },
@@ -58,7 +65,7 @@ export default function LiveCharts({ isDarkMode = false }) {
 
   // 4. Humidity Trend Options & Data
   const humidityOptions = {
-    chart: { id: 'humidity-chart', toolbar: { show: false } },
+    chart: { ...SHARED_CHART_BASE, id: 'humidity-chart' },
     theme: { mode: baseTheme },
     colors: ['#3B82F6'],
     stroke: { curve: 'smooth', width: 3 },
@@ -72,7 +79,7 @@ export default function LiveCharts({ isDarkMode = false }) {
 
   // 5. Wind Speed Trend Options & Data
   const windOptions = {
-    chart: { id: 'wind-chart', toolbar: { show: false } },
+    chart: { ...SHARED_CHART_BASE, id: 'wind-chart' },
     theme: { mode: baseTheme },
     colors: ['#6366F1'],
     stroke: { curve: 'smooth', width: 3 },
@@ -86,7 +93,7 @@ export default function LiveCharts({ isDarkMode = false }) {
 
   // 6. Flood Alerts Over Time Options & Data
   const alertsOptions = {
-    chart: { id: 'alerts-chart', type: 'bar', toolbar: { show: false } },
+    chart: { ...SHARED_CHART_BASE, id: 'alerts-chart', type: 'bar' },
     theme: { mode: baseTheme },
     colors: ['#EF4444'],
     plotOptions: { bar: { borderRadius: 6, columnWidth: '45%' } },

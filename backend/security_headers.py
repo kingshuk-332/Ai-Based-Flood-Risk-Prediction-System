@@ -31,9 +31,7 @@ DEV_LOCAL_CONNECT_ORIGINS: tuple[str, ...] = (
 
 STYLE_ORIGINS: tuple[str, ...] = (
     "'self'",
-    "'unsafe-inline'",
     "https://fonts.googleapis.com",
-    "https://unpkg.com",
 )
 
 FONT_ORIGINS: tuple[str, ...] = (
@@ -106,10 +104,20 @@ def build_csp_policy(
     connect_origins.extend(parse_extra_connect_src(extra_connect_src))
     deduped_connect = _dedupe_preserve_order(connect_origins)
 
+    style_directives: list[str] = (
+        [f"style-src {' '.join(STYLE_ORIGINS)} 'unsafe-inline'"]
+        if is_dev
+        else [
+            f"style-src {' '.join(STYLE_ORIGINS)}",
+            f"style-src-elem {' '.join(STYLE_ORIGINS)}",
+            "style-src-attr 'none'",
+        ]
+    )
+
     directives: list[str] = [
         "default-src 'self'",
         "script-src 'self'",
-        f"style-src {' '.join(STYLE_ORIGINS)}",
+        *style_directives,
         f"font-src {' '.join(FONT_ORIGINS)}",
         f"img-src {' '.join(IMG_ORIGINS)}",
         f"frame-src {' '.join(FRAME_ORIGINS)}",

@@ -1,0 +1,879 @@
+{
+  "measuredAt": "2026-12-03",
+  "baselineCommit": "1ceb7dc7 (fix/audit-followup)",
+  "browser": "Playwright Headless Chromium (1440x900)",
+  "methodology": "Executed against the unmodified production Vite bundle and production FastAPI backend prior to any S1 code changes. Exercised all 12 core routes (/, /login, /dashboard, /flood-map, /live-monitoring, /weather, /river-levels, /historical, /reports, /settings, /predictions, /admin) plus /district/dhemaji and /alerts, including Leaflet markers/tooltips/layer controls, Recharts & ApexCharts rendering + hover tooltips, native select/tab/drawer/tooltip interactions, toast notifications, and live PDF (jspdf) and Excel (exceljs) exports.",
+  "passes": [
+    {
+      "passId": "baseline_style_src_no_unsafe_inline",
+      "description": "Pre-fix production bundle with 'unsafe-inline' removed from style-src (preserving external Google Fonts & unpkg stylesheet links in index.html; 'report-sample' enabled purely to populate event.sample).",
+      "styleDirective": "style-src 'self' https://fonts.googleapis.com https://unpkg.com 'report-sample'",
+      "routesExercised": [
+        "/login",
+        "/",
+        "/dashboard",
+        "/flood-map",
+        "/live-monitoring",
+        "/weather",
+        "/river-levels",
+        "/historical",
+        "/reports",
+        "/settings",
+        "/predictions",
+        "/district/dhemaji",
+        "/alerts",
+        "/admin"
+      ],
+      "downloadsVerified": [
+        {
+          "route": "/flood-map",
+          "filename": "floodpred-baksa-report.pdf"
+        },
+        {
+          "route": "/reports",
+          "filename": "flood-risk-summary-report.pdf"
+        },
+        {
+          "route": "/reports",
+          "filename": "flood-risk-districts.xlsx"
+        }
+      ],
+      "pageErrorCount": 0,
+      "totalViolations": 13,
+      "violations": [
+        {
+          "route": "/live-monitoring",
+          "blockedURI": "inline",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/assets/apexcharts-pE5wAqjs.js",
+          "lineNumber": 1263,
+          "columnNumber": 6643,
+          "sample": "@keyframes opaque {\n  0% {\n    opacity: ",
+          "step": "/live-monitoring (LiveMap + 6 ApexCharts + hover tooltips + tabs)"
+        },
+        {
+          "route": "/live-monitoring",
+          "blockedURI": "inline",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/assets/apexcharts-pE5wAqjs.js",
+          "lineNumber": 1358,
+          "columnNumber": 5092,
+          "sample": ".apexcharts-flip-y {\n  transform: scaleY",
+          "step": "/live-monitoring (LiveMap + 6 ApexCharts + hover tooltips + tabs)"
+        },
+        {
+          "route": "/live-monitoring",
+          "blockedURI": "inline",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/assets/apexcharts-pE5wAqjs.js",
+          "lineNumber": 1358,
+          "columnNumber": 5092,
+          "sample": ".apexcharts-flip-y {\n  transform: scaleY",
+          "step": "/live-monitoring (LiveMap + 6 ApexCharts + hover tooltips + tabs)"
+        },
+        {
+          "route": "/live-monitoring",
+          "blockedURI": "inline",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/assets/apexcharts-pE5wAqjs.js",
+          "lineNumber": 1358,
+          "columnNumber": 5092,
+          "sample": ".apexcharts-flip-y {\n  transform: scaleY",
+          "step": "/live-monitoring (LiveMap + 6 ApexCharts + hover tooltips + tabs)"
+        },
+        {
+          "route": "/live-monitoring",
+          "blockedURI": "inline",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/assets/apexcharts-pE5wAqjs.js",
+          "lineNumber": 1358,
+          "columnNumber": 5092,
+          "sample": ".apexcharts-flip-y {\n  transform: scaleY",
+          "step": "/live-monitoring (LiveMap + 6 ApexCharts + hover tooltips + tabs)"
+        },
+        {
+          "route": "/live-monitoring",
+          "blockedURI": "inline",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/assets/apexcharts-pE5wAqjs.js",
+          "lineNumber": 1358,
+          "columnNumber": 5092,
+          "sample": ".apexcharts-flip-y {\n  transform: scaleY",
+          "step": "/live-monitoring (LiveMap + 6 ApexCharts + hover tooltips + tabs)"
+        },
+        {
+          "route": "/live-monitoring",
+          "blockedURI": "inline",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/assets/apexcharts-pE5wAqjs.js",
+          "lineNumber": 1358,
+          "columnNumber": 5092,
+          "sample": ".apexcharts-flip-y {\n  transform: scaleY",
+          "step": "/live-monitoring (LiveMap + 6 ApexCharts + hover tooltips + tabs)"
+        },
+        {
+          "route": "/live-monitoring",
+          "blockedURI": "inline",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/assets/apexcharts-pE5wAqjs.js",
+          "lineNumber": 1358,
+          "columnNumber": 5092,
+          "sample": ".apexcharts-flip-y {\n  transform: scaleY",
+          "step": "/live-monitoring (LiveMap + 6 ApexCharts + hover tooltips + tabs)"
+        },
+        {
+          "route": "/live-monitoring",
+          "blockedURI": "inline",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/assets/apexcharts-pE5wAqjs.js",
+          "lineNumber": 1358,
+          "columnNumber": 5092,
+          "sample": ".apexcharts-flip-y {\n  transform: scaleY",
+          "step": "/live-monitoring (LiveMap + 6 ApexCharts + hover tooltips + tabs)"
+        },
+        {
+          "route": "/live-monitoring",
+          "blockedURI": "inline",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/assets/apexcharts-pE5wAqjs.js",
+          "lineNumber": 1358,
+          "columnNumber": 5092,
+          "sample": ".apexcharts-flip-y {\n  transform: scaleY",
+          "step": "/live-monitoring (LiveMap + 6 ApexCharts + hover tooltips + tabs)"
+        },
+        {
+          "route": "/live-monitoring",
+          "blockedURI": "inline",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/assets/apexcharts-pE5wAqjs.js",
+          "lineNumber": 1358,
+          "columnNumber": 5092,
+          "sample": ".apexcharts-flip-y {\n  transform: scaleY",
+          "step": "/live-monitoring (LiveMap + 6 ApexCharts + hover tooltips + tabs)"
+        },
+        {
+          "route": "/live-monitoring",
+          "blockedURI": "inline",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/assets/apexcharts-pE5wAqjs.js",
+          "lineNumber": 1358,
+          "columnNumber": 5092,
+          "sample": ".apexcharts-flip-y {\n  transform: scaleY",
+          "step": "/live-monitoring (LiveMap + 6 ApexCharts + hover tooltips + tabs)"
+        },
+        {
+          "route": "/live-monitoring",
+          "blockedURI": "inline",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/assets/apexcharts-pE5wAqjs.js",
+          "lineNumber": 1358,
+          "columnNumber": 5092,
+          "sample": ".apexcharts-flip-y {\n  transform: scaleY",
+          "step": "/live-monitoring (LiveMap + 6 ApexCharts + hover tooltips + tabs)"
+        }
+      ]
+    },
+    {
+      "passId": "baseline_elem_self_attr_unsafe_inline",
+      "description": "Pre-fix production bundle splitting style-src-elem (no 'unsafe-inline') vs style-src-attr 'unsafe-inline' to isolate <style> tag injection from style=\"...\" attribute mutations.",
+      "styleDirective": "style-src-elem 'self' https://fonts.googleapis.com https://unpkg.com 'report-sample'; style-src-attr 'unsafe-inline'",
+      "routesExercised": [
+        "/login",
+        "/",
+        "/dashboard",
+        "/flood-map",
+        "/live-monitoring",
+        "/weather",
+        "/river-levels",
+        "/historical",
+        "/reports",
+        "/settings",
+        "/predictions",
+        "/district/dhemaji",
+        "/alerts",
+        "/admin"
+      ],
+      "downloadsVerified": [
+        {
+          "route": "/flood-map",
+          "filename": "floodpred-baksa-report.pdf"
+        },
+        {
+          "route": "/reports",
+          "filename": "flood-risk-summary-report.pdf"
+        },
+        {
+          "route": "/reports",
+          "filename": "flood-risk-districts.xlsx"
+        }
+      ],
+      "pageErrorCount": 0,
+      "totalViolations": 13,
+      "violations": [
+        {
+          "route": "/live-monitoring",
+          "blockedURI": "inline",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/assets/apexcharts-pE5wAqjs.js",
+          "lineNumber": 1263,
+          "columnNumber": 6643,
+          "sample": "@keyframes opaque {\n  0% {\n    opacity: ",
+          "step": "/live-monitoring (LiveMap + 6 ApexCharts + hover tooltips + tabs)"
+        },
+        {
+          "route": "/live-monitoring",
+          "blockedURI": "inline",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/assets/apexcharts-pE5wAqjs.js",
+          "lineNumber": 1358,
+          "columnNumber": 5092,
+          "sample": ".apexcharts-flip-y {\n  transform: scaleY",
+          "step": "/live-monitoring (LiveMap + 6 ApexCharts + hover tooltips + tabs)"
+        },
+        {
+          "route": "/live-monitoring",
+          "blockedURI": "inline",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/assets/apexcharts-pE5wAqjs.js",
+          "lineNumber": 1358,
+          "columnNumber": 5092,
+          "sample": ".apexcharts-flip-y {\n  transform: scaleY",
+          "step": "/live-monitoring (LiveMap + 6 ApexCharts + hover tooltips + tabs)"
+        },
+        {
+          "route": "/live-monitoring",
+          "blockedURI": "inline",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/assets/apexcharts-pE5wAqjs.js",
+          "lineNumber": 1358,
+          "columnNumber": 5092,
+          "sample": ".apexcharts-flip-y {\n  transform: scaleY",
+          "step": "/live-monitoring (LiveMap + 6 ApexCharts + hover tooltips + tabs)"
+        },
+        {
+          "route": "/live-monitoring",
+          "blockedURI": "inline",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/assets/apexcharts-pE5wAqjs.js",
+          "lineNumber": 1358,
+          "columnNumber": 5092,
+          "sample": ".apexcharts-flip-y {\n  transform: scaleY",
+          "step": "/live-monitoring (LiveMap + 6 ApexCharts + hover tooltips + tabs)"
+        },
+        {
+          "route": "/live-monitoring",
+          "blockedURI": "inline",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/assets/apexcharts-pE5wAqjs.js",
+          "lineNumber": 1358,
+          "columnNumber": 5092,
+          "sample": ".apexcharts-flip-y {\n  transform: scaleY",
+          "step": "/live-monitoring (LiveMap + 6 ApexCharts + hover tooltips + tabs)"
+        },
+        {
+          "route": "/live-monitoring",
+          "blockedURI": "inline",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/assets/apexcharts-pE5wAqjs.js",
+          "lineNumber": 1358,
+          "columnNumber": 5092,
+          "sample": ".apexcharts-flip-y {\n  transform: scaleY",
+          "step": "/live-monitoring (LiveMap + 6 ApexCharts + hover tooltips + tabs)"
+        },
+        {
+          "route": "/live-monitoring",
+          "blockedURI": "inline",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/assets/apexcharts-pE5wAqjs.js",
+          "lineNumber": 1358,
+          "columnNumber": 5092,
+          "sample": ".apexcharts-flip-y {\n  transform: scaleY",
+          "step": "/live-monitoring (LiveMap + 6 ApexCharts + hover tooltips + tabs)"
+        },
+        {
+          "route": "/live-monitoring",
+          "blockedURI": "inline",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/assets/apexcharts-pE5wAqjs.js",
+          "lineNumber": 1358,
+          "columnNumber": 5092,
+          "sample": ".apexcharts-flip-y {\n  transform: scaleY",
+          "step": "/live-monitoring (LiveMap + 6 ApexCharts + hover tooltips + tabs)"
+        },
+        {
+          "route": "/live-monitoring",
+          "blockedURI": "inline",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/assets/apexcharts-pE5wAqjs.js",
+          "lineNumber": 1358,
+          "columnNumber": 5092,
+          "sample": ".apexcharts-flip-y {\n  transform: scaleY",
+          "step": "/live-monitoring (LiveMap + 6 ApexCharts + hover tooltips + tabs)"
+        },
+        {
+          "route": "/live-monitoring",
+          "blockedURI": "inline",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/assets/apexcharts-pE5wAqjs.js",
+          "lineNumber": 1358,
+          "columnNumber": 5092,
+          "sample": ".apexcharts-flip-y {\n  transform: scaleY",
+          "step": "/live-monitoring (LiveMap + 6 ApexCharts + hover tooltips + tabs)"
+        },
+        {
+          "route": "/live-monitoring",
+          "blockedURI": "inline",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/assets/apexcharts-pE5wAqjs.js",
+          "lineNumber": 1358,
+          "columnNumber": 5092,
+          "sample": ".apexcharts-flip-y {\n  transform: scaleY",
+          "step": "/live-monitoring (LiveMap + 6 ApexCharts + hover tooltips + tabs)"
+        },
+        {
+          "route": "/live-monitoring",
+          "blockedURI": "inline",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/assets/apexcharts-pE5wAqjs.js",
+          "lineNumber": 1358,
+          "columnNumber": 5092,
+          "sample": ".apexcharts-flip-y {\n  transform: scaleY",
+          "step": "/live-monitoring (LiveMap + 6 ApexCharts + hover tooltips + tabs)"
+        }
+      ]
+    },
+    {
+      "passId": "baseline_literal_style_src_self_only",
+      "description": "Pre-fix production bundle with literal style-src 'self' (also blocking external <link rel='stylesheet'> tags in index.html for Google Fonts and unpkg Leaflet CSS).",
+      "styleDirective": "style-src 'self' 'report-sample'",
+      "routesExercised": [
+        "/login",
+        "/",
+        "/dashboard",
+        "/flood-map",
+        "/live-monitoring",
+        "/weather",
+        "/river-levels",
+        "/historical",
+        "/reports",
+        "/settings",
+        "/predictions",
+        "/district/dhemaji",
+        "/alerts",
+        "/admin"
+      ],
+      "downloadsVerified": [
+        {
+          "route": "/flood-map",
+          "filename": "floodpred-baksa-report.pdf"
+        },
+        {
+          "route": "/reports",
+          "filename": "flood-risk-summary-report.pdf"
+        },
+        {
+          "route": "/reports",
+          "filename": "flood-risk-districts.xlsx"
+        }
+      ],
+      "pageErrorCount": 0,
+      "totalViolations": 39,
+      "violations": [
+        {
+          "route": "/",
+          "blockedURI": "https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/",
+          "lineNumber": 12,
+          "columnNumber": 124,
+          "sample": "",
+          "step": "/login"
+        },
+        {
+          "route": "/",
+          "blockedURI": "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/",
+          "lineNumber": 13,
+          "columnNumber": 86,
+          "sample": "",
+          "step": "/login"
+        },
+        {
+          "route": "/dashboard",
+          "blockedURI": "https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/dashboard",
+          "lineNumber": 12,
+          "columnNumber": 124,
+          "sample": "",
+          "step": "/dashboard (Recharts + Leaflet + Forecast tabs)"
+        },
+        {
+          "route": "/dashboard",
+          "blockedURI": "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/dashboard",
+          "lineNumber": 13,
+          "columnNumber": 86,
+          "sample": "",
+          "step": "/dashboard (Recharts + Leaflet + Forecast tabs)"
+        },
+        {
+          "route": "/flood-map",
+          "blockedURI": "https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/flood-map",
+          "lineNumber": 12,
+          "columnNumber": 124,
+          "sample": "",
+          "step": "/flood-map (Leaflet markers/tooltips/layers + DistrictDrawer + jsPDF)"
+        },
+        {
+          "route": "/flood-map",
+          "blockedURI": "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/flood-map",
+          "lineNumber": 13,
+          "columnNumber": 86,
+          "sample": "",
+          "step": "/flood-map (Leaflet markers/tooltips/layers + DistrictDrawer + jsPDF)"
+        },
+        {
+          "route": "/live-monitoring",
+          "blockedURI": "https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/live-monitoring",
+          "lineNumber": 12,
+          "columnNumber": 124,
+          "sample": "",
+          "step": "/live-monitoring (LiveMap + 6 ApexCharts + hover tooltips + tabs)"
+        },
+        {
+          "route": "/live-monitoring",
+          "blockedURI": "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/live-monitoring",
+          "lineNumber": 13,
+          "columnNumber": 86,
+          "sample": "",
+          "step": "/live-monitoring (LiveMap + 6 ApexCharts + hover tooltips + tabs)"
+        },
+        {
+          "route": "/live-monitoring",
+          "blockedURI": "inline",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/assets/apexcharts-pE5wAqjs.js",
+          "lineNumber": 1263,
+          "columnNumber": 6643,
+          "sample": "@keyframes opaque {\n  0% {\n    opacity: ",
+          "step": "/live-monitoring (LiveMap + 6 ApexCharts + hover tooltips + tabs)"
+        },
+        {
+          "route": "/live-monitoring",
+          "blockedURI": "inline",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/assets/apexcharts-pE5wAqjs.js",
+          "lineNumber": 1358,
+          "columnNumber": 5092,
+          "sample": ".apexcharts-flip-y {\n  transform: scaleY",
+          "step": "/live-monitoring (LiveMap + 6 ApexCharts + hover tooltips + tabs)"
+        },
+        {
+          "route": "/live-monitoring",
+          "blockedURI": "inline",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/assets/apexcharts-pE5wAqjs.js",
+          "lineNumber": 1358,
+          "columnNumber": 5092,
+          "sample": ".apexcharts-flip-y {\n  transform: scaleY",
+          "step": "/live-monitoring (LiveMap + 6 ApexCharts + hover tooltips + tabs)"
+        },
+        {
+          "route": "/live-monitoring",
+          "blockedURI": "inline",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/assets/apexcharts-pE5wAqjs.js",
+          "lineNumber": 1358,
+          "columnNumber": 5092,
+          "sample": ".apexcharts-flip-y {\n  transform: scaleY",
+          "step": "/live-monitoring (LiveMap + 6 ApexCharts + hover tooltips + tabs)"
+        },
+        {
+          "route": "/live-monitoring",
+          "blockedURI": "inline",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/assets/apexcharts-pE5wAqjs.js",
+          "lineNumber": 1358,
+          "columnNumber": 5092,
+          "sample": ".apexcharts-flip-y {\n  transform: scaleY",
+          "step": "/live-monitoring (LiveMap + 6 ApexCharts + hover tooltips + tabs)"
+        },
+        {
+          "route": "/live-monitoring",
+          "blockedURI": "inline",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/assets/apexcharts-pE5wAqjs.js",
+          "lineNumber": 1358,
+          "columnNumber": 5092,
+          "sample": ".apexcharts-flip-y {\n  transform: scaleY",
+          "step": "/live-monitoring (LiveMap + 6 ApexCharts + hover tooltips + tabs)"
+        },
+        {
+          "route": "/live-monitoring",
+          "blockedURI": "inline",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/assets/apexcharts-pE5wAqjs.js",
+          "lineNumber": 1358,
+          "columnNumber": 5092,
+          "sample": ".apexcharts-flip-y {\n  transform: scaleY",
+          "step": "/live-monitoring (LiveMap + 6 ApexCharts + hover tooltips + tabs)"
+        },
+        {
+          "route": "/live-monitoring",
+          "blockedURI": "inline",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/assets/apexcharts-pE5wAqjs.js",
+          "lineNumber": 1358,
+          "columnNumber": 5092,
+          "sample": ".apexcharts-flip-y {\n  transform: scaleY",
+          "step": "/live-monitoring (LiveMap + 6 ApexCharts + hover tooltips + tabs)"
+        },
+        {
+          "route": "/live-monitoring",
+          "blockedURI": "inline",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/assets/apexcharts-pE5wAqjs.js",
+          "lineNumber": 1358,
+          "columnNumber": 5092,
+          "sample": ".apexcharts-flip-y {\n  transform: scaleY",
+          "step": "/live-monitoring (LiveMap + 6 ApexCharts + hover tooltips + tabs)"
+        },
+        {
+          "route": "/live-monitoring",
+          "blockedURI": "inline",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/assets/apexcharts-pE5wAqjs.js",
+          "lineNumber": 1358,
+          "columnNumber": 5092,
+          "sample": ".apexcharts-flip-y {\n  transform: scaleY",
+          "step": "/live-monitoring (LiveMap + 6 ApexCharts + hover tooltips + tabs)"
+        },
+        {
+          "route": "/live-monitoring",
+          "blockedURI": "inline",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/assets/apexcharts-pE5wAqjs.js",
+          "lineNumber": 1358,
+          "columnNumber": 5092,
+          "sample": ".apexcharts-flip-y {\n  transform: scaleY",
+          "step": "/live-monitoring (LiveMap + 6 ApexCharts + hover tooltips + tabs)"
+        },
+        {
+          "route": "/live-monitoring",
+          "blockedURI": "inline",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/assets/apexcharts-pE5wAqjs.js",
+          "lineNumber": 1358,
+          "columnNumber": 5092,
+          "sample": ".apexcharts-flip-y {\n  transform: scaleY",
+          "step": "/live-monitoring (LiveMap + 6 ApexCharts + hover tooltips + tabs)"
+        },
+        {
+          "route": "/live-monitoring",
+          "blockedURI": "inline",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/assets/apexcharts-pE5wAqjs.js",
+          "lineNumber": 1358,
+          "columnNumber": 5092,
+          "sample": ".apexcharts-flip-y {\n  transform: scaleY",
+          "step": "/live-monitoring (LiveMap + 6 ApexCharts + hover tooltips + tabs)"
+        },
+        {
+          "route": "/weather",
+          "blockedURI": "https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/weather",
+          "lineNumber": 12,
+          "columnNumber": 124,
+          "sample": "",
+          "step": "/weather"
+        },
+        {
+          "route": "/weather",
+          "blockedURI": "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/weather",
+          "lineNumber": 13,
+          "columnNumber": 86,
+          "sample": "",
+          "step": "/weather"
+        },
+        {
+          "route": "/river-levels",
+          "blockedURI": "https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/river-levels",
+          "lineNumber": 12,
+          "columnNumber": 124,
+          "sample": "",
+          "step": "/river-levels"
+        },
+        {
+          "route": "/river-levels",
+          "blockedURI": "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/river-levels",
+          "lineNumber": 13,
+          "columnNumber": 86,
+          "sample": "",
+          "step": "/river-levels"
+        },
+        {
+          "route": "/historical",
+          "blockedURI": "https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/historical",
+          "lineNumber": 12,
+          "columnNumber": 124,
+          "sample": "",
+          "step": "/historical (Recharts Bar/Area/Pie + hover tooltips)"
+        },
+        {
+          "route": "/historical",
+          "blockedURI": "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/historical",
+          "lineNumber": 13,
+          "columnNumber": 86,
+          "sample": "",
+          "step": "/historical (Recharts Bar/Area/Pie + hover tooltips)"
+        },
+        {
+          "route": "/reports",
+          "blockedURI": "https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/reports",
+          "lineNumber": 12,
+          "columnNumber": 124,
+          "sample": "",
+          "step": "/reports (downloadPdf + downloadExcel + Toast)"
+        },
+        {
+          "route": "/reports",
+          "blockedURI": "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/reports",
+          "lineNumber": 13,
+          "columnNumber": 86,
+          "sample": "",
+          "step": "/reports (downloadPdf + downloadExcel + Toast)"
+        },
+        {
+          "route": "/settings",
+          "blockedURI": "https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/settings",
+          "lineNumber": 12,
+          "columnNumber": 124,
+          "sample": "",
+          "step": "/settings (Theme profiles + Toggles + Select + Toast)"
+        },
+        {
+          "route": "/settings",
+          "blockedURI": "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/settings",
+          "lineNumber": 13,
+          "columnNumber": 86,
+          "sample": "",
+          "step": "/settings (Theme profiles + Toggles + Select + Toast)"
+        },
+        {
+          "route": "/predictions",
+          "blockedURI": "https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/predictions",
+          "lineNumber": 12,
+          "columnNumber": 124,
+          "sample": "",
+          "step": "/predictions (POST /api/predict + ProgressBar + Toast)"
+        },
+        {
+          "route": "/predictions",
+          "blockedURI": "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/predictions",
+          "lineNumber": 13,
+          "columnNumber": 86,
+          "sample": "",
+          "step": "/predictions (POST /api/predict + ProgressBar + Toast)"
+        },
+        {
+          "route": "/district/dhemaji",
+          "blockedURI": "https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/district/dhemaji",
+          "lineNumber": 12,
+          "columnNumber": 124,
+          "sample": "",
+          "step": "/district/dhemaji (ThresholdChart + Waterfall + ScenarioSimulator)"
+        },
+        {
+          "route": "/district/dhemaji",
+          "blockedURI": "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/district/dhemaji",
+          "lineNumber": 13,
+          "columnNumber": 86,
+          "sample": "",
+          "step": "/district/dhemaji (ThresholdChart + Waterfall + ScenarioSimulator)"
+        },
+        {
+          "route": "/alerts",
+          "blockedURI": "https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/alerts",
+          "lineNumber": 12,
+          "columnNumber": 124,
+          "sample": "",
+          "step": "/alerts (AlertsPanel + Toast)"
+        },
+        {
+          "route": "/alerts",
+          "blockedURI": "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/alerts",
+          "lineNumber": 13,
+          "columnNumber": 86,
+          "sample": "",
+          "step": "/alerts (AlertsPanel + Toast)"
+        },
+        {
+          "route": "/admin",
+          "blockedURI": "https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/admin",
+          "lineNumber": 12,
+          "columnNumber": 124,
+          "sample": "",
+          "step": "/admin (Threshold slider + District Risk Override + Toast)"
+        },
+        {
+          "route": "/admin",
+          "blockedURI": "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css",
+          "violatedDirective": "style-src-elem",
+          "effectiveDirective": "style-src-elem",
+          "sourceFile": "/admin",
+          "lineNumber": 13,
+          "columnNumber": 86,
+          "sample": "",
+          "step": "/admin (Threshold slider + District Risk Override + Toast)"
+        }
+      ]
+    }
+  ],
+  "postFixVerification": {
+    "passId": "postfix_tier_i_zero_inline_styles",
+    "description": "Post-fix production bundle after setting ApexCharts chart.injectStyleSheet=false + static CSS imports in LiveCharts.jsx and removing redundant unpkg leaflet.css link from index.html. Enforces Tier (i) zero-inline CSP: style-src 'self' https://fonts.googleapis.com; style-src-elem 'self' https://fonts.googleapis.com; style-src-attr 'none'.",
+    "styleDirective": "style-src 'self' https://fonts.googleapis.com; style-src-elem 'self' https://fonts.googleapis.com; style-src-attr 'none'",
+    "routesExercised": [
+      "/login",
+      "/",
+      "/dashboard",
+      "/flood-map",
+      "/live-monitoring",
+      "/weather",
+      "/river-levels",
+      "/historical",
+      "/reports",
+      "/settings",
+      "/predictions",
+      "/district/dhemaji",
+      "/alerts",
+      "/admin"
+    ],
+    "downloadsVerified": [
+      {
+        "route": "/flood-map",
+        "filename": "floodpred-baksa-report.pdf"
+      },
+      {
+        "route": "/reports",
+        "filename": "flood-risk-summary-report.pdf"
+      },
+      {
+        "route": "/reports",
+        "filename": "flood-risk-districts.xlsx"
+      }
+    ],
+    "domStyleTagCountOnLiveMonitoring": 0,
+    "pageErrorCount": 0,
+    "totalViolations": 0,
+    "violations": []
+  }
+}
