@@ -84,6 +84,8 @@ Empirical inspection of `npm view recharts@2.15.4 deprecated`, `npm view rechart
 
 `src/lib/export.js` preserves dynamic `await import('exceljs')` and `vite.config.js` isolates `exceljs` into the lazy `vendor-exceljs` chunk (enforced by `bundle-baseline.json` and `npm run check:size`, with zero `<link rel="modulepreload">` tags in `dist/index.html`) so initial page loads never download spreadsheet generation code:
 
+The root `overrides` entry in `package.json` pins ExcelJS's transitive `unzipper` dependency to `^0.12.5` to remediate GHSA-2756-j7rr-9464, which affects versions through `0.12.4`. The XLSX round-trip check below verifies workbook parsing with the patched version.
+
 | Chunk | Before (`xlsx@0.18.5` / `vite@5.4.21`) | Current (`exceljs@4.4.0` / `vite@6.4.6`) | Notes |
 | --- | ---: | ---: | --- |
 | `dist/assets/index-*.js` (initial entry) | `253.52 kB` (`85.88 kB` gzip) | `280.79 kB` (`92.34 kB` gzip) | Entry bundle stays well under `120 kB` gzip budget; `exceljs` excluded from initial load |
