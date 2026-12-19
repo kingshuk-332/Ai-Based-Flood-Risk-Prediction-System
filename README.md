@@ -13,6 +13,58 @@
 
 ---
 
+## 📑 Table of Contents
+
+- [Screenshots](#-screenshots)
+- [Key Features](#-key-features)
+- [Tech Stack](#-tech-stack)
+- [Project Directory Structure](#-project-directory-structure)
+- [Quick Start](#-quick-start-run-from-repository-root)
+- [Testing, Bundle Budgets & E2E Verification](#-testing-bundle-budgets--e2e-verification)
+- [Documentation Index](#-documentation-index)
+- [License](#-license)
+
+---
+
+## 📸 Screenshots
+
+Verified captures from the running FastAPI + React 18 application under strict zero-`'unsafe-inline'` CSP (`docs/verification/csp/`):
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="./docs/verification/csp/01_landing.png" alt="FloodPred Landing Page" width="100%" /><br />
+      <sub><b>Landing Page</b> — Platform overview & monitored catchment KPIs</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="./docs/verification/csp/03_dashboard.png" alt="Disaster Management Dashboard" width="100%" /><br />
+      <sub><b>Hydrometric Dashboard</b> — Real-time metrics, Assam matrix & disaster bulletins</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="./docs/verification/csp/04_flood_map.png" alt="Interactive GIS Flood Risk Map" width="100%" /><br />
+      <sub><b>Interactive GIS Flood Map</b> — 33 districts, river basins & 4-tier risk badges</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="./docs/verification/csp/11_predictions.png" alt="AI Flood Prediction & ML Inference Engine" width="100%" /><br />
+      <sub><b>AI Flood Prediction Simulator</b> — Calibrated ML + physical stress blend</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="./docs/verification/csp/07_river_levels.png" alt="River Water Level Stations" width="100%" /><br />
+      <sub><b>River Water Level Stations</b> — Open-Meteo discharge & CWC danger marks</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="./docs/verification/csp/08_historical.png" alt="Historical Flood Analysis" width="100%" /><br />
+      <sub><b>Historical Flood Analysis</b> — Multi-year ASDMA disaster timeline & impact</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
 ## 🌟 Key Features
 
 - 🗺️ **Interactive GIS Flood Map**: Spatial rendering of Assam's 33 districts, major river basins (Brahmaputra, Barak, Subansiri, Jia Bharali, Kopili), and 91 active CWC monitoring gauges with 4-tier risk classification (`safe`, `moderate`, `high`, `extreme`).
@@ -171,6 +223,8 @@ node e2e/verify_xlsx_export.mjs
 - 🏗️ **[docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)** — `0.45`/`0.55` risk blend, off-season OOD note, Bearer vs. `HttpOnly` cookie + CSRF modes, Redis Lua rate limiting, and Tier `(i)` CSP directive matrix.
 - 🔒 **[docs/SECURITY.md](./docs/SECURITY.md)** — Dependency `npm audit` triage, `xlsx` -> `exceljs` remediation, and `recharts@2.15.4` lifecycle governance.
 - 📡 **[docs/API.md](./docs/API.md)** — Full REST API contract (`riverDischargeM3s`, `inputQuality`, `isLive`, `/api/auth/logout`, `/api/health`, `422`/`503`/`429` responses).
+- ⚙️ **[backend/README.md](./backend/README.md)** — FastAPI backend guide, ORM models, auth modes, Redis Lua rate limiting, and hermetic tests.
+- 🤖 **[ml/README.md](./ml/README.md)** — ML pipeline architecture, 36-feature dictionary, Platt calibration, SHA-256 verification, and `EXPERIMENTAL` metrics.
 - 🤝 **[CONTRIBUTING.md](./CONTRIBUTING.md)** — Contributor workflow, required CI gates, and ML artifact governance.
 - 📋 **[CHANGELOG.md](./CHANGELOG.md)** — Full history of `B1`–`B20`, `R1`–`R5`, and `S1`–`S3` hardening changes.
 
