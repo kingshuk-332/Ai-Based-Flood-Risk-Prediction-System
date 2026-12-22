@@ -24,7 +24,7 @@
     "clsx": "^2.1.1",
     "date-fns": "^4.4.0",
     "exceljs": "^4.4.0",
-    "framer-motion": "^11.5.4",
+    "framer-motion": "^14.14.0",
     "jspdf": "^4.2.1",
     "leaflet": "^1.9.4",
     "leaflet-fullscreen": "^1.0.2",
